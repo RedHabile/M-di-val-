@@ -163,8 +163,16 @@ export class BattleGame {
   private disposers: (() => void)[] = [];
 
   constructor(private container: HTMLElement, private callbacks: Callbacks) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // iPad Safari has a tighter GPU budget than desktop browsers. Keep the
+    // scene crisp while avoiding a multisample framebuffer that can fail on
+    // high-density tablet screens.
+    const touchDevice = navigator.maxTouchPoints > 0;
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: !touchDevice,
+      powerPreference: touchDevice ? "low-power" : "high-performance",
+      failIfMajorPerformanceCaveat: false,
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touchDevice ? 1.25 : 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -183,7 +191,7 @@ export class BattleGame {
 
     const hemi = new THREE.HemisphereLight(0xd3e4ee, 0x6a6448, 1.45); this.scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xffe4bd, 2.65); sun.position.set(-34, 52, 26); sun.castShadow = true; this.sun = sun; this.scene.add(sun.target);
-    sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.left = -40; sun.shadow.camera.right = 40; sun.shadow.camera.top = 40; sun.shadow.camera.bottom = -40;
+    sun.shadow.mapSize.set(navigator.maxTouchPoints > 0 ? 1024 : 2048, navigator.maxTouchPoints > 0 ? 1024 : 2048); sun.shadow.camera.left = -40; sun.shadow.camera.right = 40; sun.shadow.camera.top = 40; sun.shadow.camera.bottom = -40;
     sun.shadow.camera.near = 1; sun.shadow.camera.far = 140; sun.shadow.bias = -.00012; sun.shadow.normalBias = .035; this.scene.add(sun);
     const rim = new THREE.DirectionalLight(0x88a9c7, .55); rim.position.set(30, 18, -35); this.scene.add(rim);
 
@@ -191,7 +199,7 @@ export class BattleGame {
     this.world = new Battlefield(this.scene, this.materials);
     this.effects = new CombatEffects(this.scene);
 
-    const target = new THREE.WebGLRenderTarget(1, 1, { samples: 4 });
+    const target = new THREE.WebGLRenderTarget(1, 1, { samples: navigator.maxTouchPoints > 0 ? 0 : 4 });
     this.composer = new EffectComposer(this.renderer, target);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     // Restrained bloom: only flames and genuine highlights cross this threshold.
