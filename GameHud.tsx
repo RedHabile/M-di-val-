@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { MAP_SCALE } from "./environment";
 import { Flag, FlaskConical, Heart, Pause, Shield, Skull, Sparkles, Swords, Volume2, VolumeX, Zap } from "lucide-react";
 import type { HudSnapshot } from "./types";
