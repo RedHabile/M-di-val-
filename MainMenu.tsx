@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { BookOpen, Check, ChevronRight, Coins, Crown, Flag, LockKeyhole, Shield, Sparkles, Sword, Swords, Trophy, Volume2, VolumeX, X, Zap } from "lucide-react";
-import { LEVEL_XP, UPGRADE_INFO, WEAPONS, levelFromXp, upgradeCost, type Difficulty, type GameMode, type Profile, type Upgrades, type WeaponId } from "../game/types";
+import { LEVEL_XP, UPGRADE_INFO, WEAPONS, levelFromXp, upgradeCost, type Difficulty, type GameMode, type Profile, type Upgrades, type WeaponId } from "./types";
 
 function LilyMark({ size = 42 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M32 4C25 16 24 25 29 34C24 29 17 20 10 22C15 28 16 35 12 41C20 39 25 42 28 47L25 55H39L36 47C39 42 44 39 52 41C48 35 49 28 54 22C47 20 40 29 35 34C40 25 39 16 32 4Z" fill="currentColor"/><path d="M22 36H42M27 58H37" stroke="currentColor" strokeWidth="3"/></svg>;
@@ -94,7 +94,7 @@ export default function MainMenu({ profile, setProfile, mode, setMode, difficult
   );
 }
 
-export function ResultScreen({ result, oldLevel, newLevel, onRestart, onMenu }: { result: import("../game/types").MatchResult; oldLevel: number; newLevel: number; onRestart: () => void; onMenu: () => void }) {
+export function ResultScreen({ result, oldLevel, newLevel, onRestart, onMenu }: { result: import("./types").MatchResult; oldLevel: number; newLevel: number; onRestart: () => void; onMenu: () => void }) {
   return <div className="result-screen"><div className={`result-card ${result.victory ? "victory" : "defeat"}`}>
     <div className="result-emblem">{result.victory ? <Trophy size={46} /> : <Shield size={46} />}</div><span className="result-kicker">LA BATAILLE EST TERMINÉE</span><h2>{result.victory ? "VICTOIRE" : "DÉFAITE"}</h2><p>{result.reason}</p>
     <div className="result-score"><span>ORDRE DU LYS <b>{result.blueScore}</b></span><i>—</i><span><b>{result.redScore}</b> COMPAGNIE ROUGE</span></div>

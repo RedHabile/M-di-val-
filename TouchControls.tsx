@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Crosshair, FlaskConical, Shield, Sparkles, Sword, Swords, Wind } from "lucide-react";
-import type { BattleGame } from "../game/BattleGame";
+import type { BattleGame } from "./BattleGame";
 
 function Joystick({ game }: { game: BattleGame }) {
   const base = useRef<HTMLDivElement>(null);

@@ -20,10 +20,10 @@ Le build de production est généré dans `dist/`.
 
 ## Publier sur Vercel
 
-Le fichier `vercel.json` configure déjà la commande de build, le dossier `dist` et la réécriture SPA.
+Le projet utilise Vite à la racine du dépôt. `vercel.json` définit la commande `npm run build`, le dossier de sortie `dist` et la réécriture SPA. Les chemins d’entrée et les imports ont été alignés sur cette structure.
 
 1. Importer ce dépôt sur [vercel.com/new](https://vercel.com/new).
-2. Conserver les paramètres détectés (`vite`, `npm run build`, `dist`).
+2. Vérifier les paramètres : framework **Vite**, commande `npm run build`, dossier de sortie `dist`, répertoire racine `./`.
 3. Cliquer sur **Deploy**.
 
 Ou avec la CLI Vercel, sur une machine connectée à votre compte :

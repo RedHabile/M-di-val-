@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { MAP_SCALE } from "../game/environment";
+import { MAP_SCALE } from "./environment";
 import { Flag, FlaskConical, Heart, Pause, Shield, Skull, Sparkles, Swords, Volume2, VolumeX, Zap } from "lucide-react";
-import type { HudSnapshot } from "../game/types";
-import type { BattleGame } from "../game/BattleGame";
+import type { HudSnapshot } from "./types";
+import type { BattleGame } from "./BattleGame";
 import TouchControls from "./TouchControls";
 
 function Minimap({ hud }: { hud: HudSnapshot }) {

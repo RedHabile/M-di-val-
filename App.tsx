@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, Coins, Crown, Home, Pause, RotateCcw, Shield, Swords, Volume2, VolumeX, X } from "lucide-react";
-import { BattleGame } from "./game/BattleGame";
-import GameHud from "./components/GameHud";
-import MainMenu, { ResultScreen } from "./components/MainMenu";
-import { DEFAULT_PROFILE, levelFromXp, type Difficulty, type FeedEvent, type GameMode, type HudSnapshot, type MatchResult, type Profile } from "./game/types";
+import { BattleGame } from "./BattleGame";
+import GameHud from "./GameHud";
+import MainMenu, { ResultScreen } from "./MainMenu";
+import { DEFAULT_PROFILE, levelFromXp, type Difficulty, type FeedEvent, type GameMode, type HudSnapshot, type MatchResult, type Profile } from "./types";
 
 const STORAGE_KEY = "war-the-knights-profile-v1";
 function loadProfile(): Profile {
