@@ -69,13 +69,13 @@ export class Battlefield {
   constructor(private scene: THREE.Scene, materials: MaterialLibrary) {
     scene.fog = new THREE.FogExp2(0xa9b8b6, .0042); this.root.scale.setScalar(MAP_SCALE); scene.add(this.root);
     this.createSky();
-    const groundMap = texture(512, "#596341", ["#26351e", "#a89b65", "#798054", "#353e29"]); groundMap.repeat.set(30, 30);
+    const groundMap = texture(512, "#596341", ["#26351e", "#a89b65", "#798054", "#353e29"]); groundMap.repeat.set(36, 36);
     const groundMat = new THREE.MeshStandardMaterial({ map: groundMap, bumpMap: groundMap, bumpScale: .13, roughness: .96, color: 0xb5b79b });
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(150, 150, 120, 120), groundMat);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(180, 180, 144, 144), groundMat);
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; this.root.add(ground);
     const dirtMap = texture(256, "#756448", ["#392f24", "#b29a6b", "#61533d"]); dirtMap.repeat.set(7, 2);
     const dirtMat = new THREE.MeshStandardMaterial({ map: dirtMap, bumpMap: dirtMap, bumpScale: .08, roughness: 1, color: 0xb7aa8e });
-    for (const [x, z, w, h, rot] of [[0, 7, 9, 65, 0], [0, 8, 58, 7, 0], [0, -21, 32, 7, 0]] as number[][]) {
+    for (const [x, z, w, h, rot] of [[0, 7, 9, 78, 0], [0, 8, 66, 7, 0], [0, -21, 42, 7, 0], [-48, 12, 24, 5, 0], [48, -7, 24, 5, 0]] as number[][]) {
       const path = new THREE.Mesh(new THREE.PlaneGeometry(w, h), dirtMat); path.rotation.x = -Math.PI / 2; path.rotation.z = rot; path.position.set(x, .015, z); path.receiveShadow = true; this.root.add(path);
     }
     this.waterMap = texture(256, "#6b8b91", ["#c2d1c8", "#315963", "#91b1b4"], true); this.waterMap.repeat.set(25, 25);
@@ -87,6 +87,7 @@ export class Battlefield {
     this.createCapturePoints(materials);
     this.createClouds();
     this.createDetails(materials);
+    this.createLandmarks(materials);
     this.applyScale();
   }
 
@@ -96,7 +97,7 @@ export class Battlefield {
     const inPlay = (x: number, z: number) => Math.abs(x) < 34 && z > -30 && z < 36;
     const inCastle = (x: number, z: number) => Math.abs(x) < 40 && z > -46 && z < -20;
     const spots: [number, number][] = [];
-    while (spots.length < 128) { const x = rnd(-72, 72), z = rnd(-52, 66); if (!inPlay(x, z) && !inCastle(x, z)) spots.push([x, z]); }
+    while (spots.length < 190) { const x = rnd(-86, 86), z = rnd(-78, 78); if (!inPlay(x, z) && !inCastle(x, z)) spots.push([x, z]); }
     const trunkGeo = new THREE.CylinderGeometry(.26, .42, 4.6, 8); trunkGeo.translate(0, 2.3, 0);
     const trunks = new THREE.InstancedMesh(trunkGeo, materials.wood, spots.length);
     const crowns = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.7, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95, flatShading: true }), spots.length * 3);
@@ -112,9 +113,9 @@ export class Battlefield {
       if (Math.abs(x) < 46 && z > -38 && z < 40) this.colliders.push({ type: "circle", x, z, r: .7 * s });
     });
     trunks.castShadow = crowns.castShadow = true; this.root.add(trunks, crowns);
-    const bushes = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.7, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }), 260);
-    for (let i = 0; i < 260; i++) {
-      const x = rnd(-70, 70), z = rnd(-52, 64);
+    const bushes = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.7, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }), 420);
+    for (let i = 0; i < 420; i++) {
+      const x = rnd(-84, 84), z = rnd(-76, 76);
       if (inCastle(x, z)) { i--; continue; }
       dummy.position.set(x, .3, z); dummy.rotation.set(0, rnd(0, 6), 0); dummy.scale.set(rnd(.7, 1.5), rnd(.6, 1.1), rnd(.7, 1.5)); dummy.updateMatrix();
       bushes.setMatrixAt(i, dummy.matrix); bushes.setColorAt(i, tint.setHSL(rnd(.2, .3), rnd(.3, .5), rnd(.18, .3)));
@@ -122,8 +123,8 @@ export class Battlefield {
     bushes.castShadow = true; this.root.add(bushes);
     // Palisade marking the edge of the battlefield.
     const stakes: [number, number][] = [];
-    for (let z = -31; z <= 40.5; z += 1.25) { stakes.push([-47, z], [47, z]); }
-    for (let x = -46; x <= 46; x += 1.25) stakes.push([x, 41.5]);
+    for (let z = -42; z <= 52; z += 1.25) { stakes.push([-59, z], [59, z]); }
+    for (let x = -58; x <= 58; x += 1.25) stakes.push([x, 53]);
     const palisade = new THREE.InstancedMesh(new THREE.CylinderGeometry(.12, .15, 2.6, 6), materials.wood, stakes.length);
     stakes.forEach(([x, z], i) => { dummy.position.set(x, 1.2, z); dummy.rotation.set(rnd(-.06, .06), 0, rnd(-.06, .06)); dummy.scale.set(1, rnd(.8, 1.2), 1); dummy.updateMatrix(); palisade.setMatrixAt(i, dummy.matrix); });
     palisade.castShadow = true; this.root.add(palisade);
@@ -225,20 +226,85 @@ export class Battlefield {
       }
       this.colliders.push({ type: "circle", x, z, r: .75 });
     }
-    for (let i = 0; i < 205; i++) {
-      const x = (Math.random() - .5) * 140, z = (Math.random() - .5) * 120;
+    for (let i = 0; i < 310; i++) {
+      const x = (Math.random() - .5) * 170, z = (Math.random() - .5) * 160;
       if (Math.abs(x) < 29 && z > -27 && z < 28) continue;
       const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(.25 + Math.random() * .75, 1), rockMat); rock.position.set(x, .15, z); rock.scale.y = .45 + Math.random() * .5; rock.rotation.set(Math.random(), Math.random(), Math.random()); rock.castShadow = rock.receiveShadow = true; this.root.add(rock);
     }
     // Fine grass is instanced geometry rather than a flat green texture alone.
     const grassGeo = new THREE.ConeGeometry(.035, .42, 3); grassGeo.translate(0, .21, 0);
-    const grass = new THREE.InstancedMesh(grassGeo, new THREE.MeshStandardMaterial({ color: 0x627346, roughness: 1 }), 6500);
+    const grass = new THREE.InstancedMesh(grassGeo, new THREE.MeshStandardMaterial({ color: 0x627346, roughness: 1 }), 9000);
     const dummy = new THREE.Object3D();
-    for (let i = 0; i < 6500; i++) {
-      dummy.position.set((Math.random() - .5) * 140, 0, (Math.random() - .5) * 125);
+    for (let i = 0; i < 9000; i++) {
+      dummy.position.set((Math.random() - .5) * 170, 0, (Math.random() - .5) * 160);
       dummy.rotation.y = Math.random() * Math.PI; const s = .5 + Math.random(); dummy.scale.set(s, s, s); dummy.updateMatrix(); grass.setMatrixAt(i, dummy.matrix);
     }
     grass.receiveShadow = true; this.root.add(grass);
+  }
+
+  // New outer districts make the enlarged battlefield feel like a lived-in kingdom.
+  // Landmarks stay beyond the four capture circles so the existing match layout is untouched.
+  private createLandmarks(materials: MaterialLibrary) {
+    const stone = new THREE.MeshStandardMaterial({ color: 0x77796f, roughness: .96, flatShading: true });
+    const paleStone = new THREE.MeshStandardMaterial({ color: 0xb5ad98, roughness: .92, flatShading: true });
+    const plaster = new THREE.MeshStandardMaterial({ color: 0xc1b596, roughness: .94, flatShading: true });
+    const darkWood = materials.wood;
+    const roofMats = [materials.redCloth, materials.blueCloth];
+
+    const house = (x: number, z: number, scale: number, roofIndex: number) => {
+      const group = new THREE.Group(); group.position.set(x, 0, z); group.scale.setScalar(scale); this.root.add(group);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(7, 4.2, 6), plaster); base.position.y = 2.1; base.castShadow = base.receiveShadow = true; group.add(base);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(5.2, 3.2, 4), roofMats[roofIndex]); roof.position.y = 5.55; roof.rotation.y = Math.PI / 4; roof.castShadow = true; group.add(roof);
+      const door = new THREE.Mesh(new THREE.BoxGeometry(1.05, 2.25, .16), darkWood); door.position.set(0, 1.12, 3.08); group.add(door);
+      for (const wx of [-2.15, 2.15]) {
+        const window = new THREE.Mesh(new THREE.BoxGeometry(.85, .95, .12), materials.darkSteel); window.position.set(wx, 2.65, 3.08); group.add(window);
+        const cross = new THREE.Mesh(new THREE.BoxGeometry(.08, 1.02, .16), paleStone); cross.position.set(wx, 2.65, 3.16); group.add(cross);
+      }
+      this.colliders.push({ type: "box", minX: x - 3.8 * scale, maxX: x + 3.8 * scale, minZ: z - 3.3 * scale, maxZ: z + 3.3 * scale });
+      const chimney = new THREE.Mesh(new THREE.BoxGeometry(.8, 2.1, .8), stone); chimney.position.set(2.4, 5.1, -1.2); chimney.castShadow = true; group.add(chimney);
+    };
+
+    // West: a small timber-and-stone hamlet with a market square.
+    for (const [x, z, scale, roof] of [[-53, 12, 1.0, 0], [-64, 19, .82, 1], [-43, 23, .76, 0], [-67, 4, .72, 1]] as number[][]) house(x, z, scale, roof);
+    const market = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.5, .28, 8), paleStone); market.position.set(-54, .14, 29); market.castShadow = true; this.root.add(market);
+    const well = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.2, 1.15, 12), stone); well.position.set(-54, .72, 29); well.castShadow = true; this.root.add(well);
+    const wellRoof = new THREE.Mesh(new THREE.ConeGeometry(1.7, 1.2, 4), roofMats[0]); wellRoof.position.set(-54, 2.05, 29); wellRoof.rotation.y = Math.PI / 4; this.root.add(wellRoof);
+
+    // East: a tall watchtower, gatehouse and broken curtain wall.
+    const tower = (x: number, z: number, height: number) => {
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 3.1, height, 12), paleStone); shaft.position.set(x, height / 2, z); shaft.castShadow = shaft.receiveShadow = true; this.root.add(shaft);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(3.5, 3.8, 8), roofMats[1]); roof.position.set(x, height + 1.7, z); roof.castShadow = true; this.root.add(roof);
+      const balcony = new THREE.Mesh(new THREE.CylinderGeometry(3.15, 3.15, .35, 12), darkWood); balcony.position.set(x, height * .62, z); this.root.add(balcony);
+      this.colliders.push({ type: "circle", x, z, r: 2.8 });
+    };
+    tower(54, -8, 12);
+    tower(67, -29, 8);
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(19, 4.2, 1.1), stone); wall.position.set(58, 2.1, 8); wall.castShadow = wall.receiveShadow = true; this.root.add(wall);
+    this.colliders.push({ type: "box", minX: 48.5, maxX: 67.5, minZ: 7.3, maxZ: 8.7 });
+
+    // South: a ruined abbey with a nave, pillars and a small bell gable.
+    const abbey = new THREE.Group(); abbey.position.set(0, 0, 65); this.root.add(abbey);
+    const nave = new THREE.Mesh(new THREE.BoxGeometry(19, 1.1, 11), paleStone); nave.position.set(0, .55, 0); nave.castShadow = true; abbey.add(nave);
+    for (const x of [-8, -4, 4, 8]) {
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(.55, .7, 7, 10), stone); pillar.position.set(x, 3.5, -4.5); pillar.castShadow = true; abbey.add(pillar);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.7, .55, 1.7), paleStone); cap.position.set(x, 7.1, -4.5); abbey.add(cap);
+    }
+    const gable = new THREE.Mesh(new THREE.ConeGeometry(5.5, 5, 4), roofMats[0]); gable.position.set(0, 4.2, -4.8); gable.rotation.y = Math.PI / 4; gable.castShadow = true; abbey.add(gable);
+    this.colliders.push({ type: "box", minX: -10, maxX: 10, minZ: 59, maxZ: 71 });
+
+    // North: a broken aqueduct crossing the old road, with several sculpted arches.
+    for (let i = 0; i < 5; i++) {
+      const x = -22 + i * 11;
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(1.8, 8, 2), stone); pier.position.set(x, 4, -62); pier.castShadow = true; this.root.add(pier);
+      const span = new THREE.Mesh(new THREE.BoxGeometry(10.5, 1.5, 2.2), paleStone); span.position.set(x + 5.5, 7.1, -62); span.castShadow = true; this.root.add(span);
+      this.colliders.push({ type: "box", minX: x - .9, maxX: x + .9, minZ: -63, maxZ: -61 });
+    }
+    // A broad stone bridge gives the eastern route a clear landmark.
+    const bridgeDeck = new THREE.Mesh(new THREE.BoxGeometry(18, .8, 7), paleStone); bridgeDeck.position.set(48, .6, 34); bridgeDeck.castShadow = bridgeDeck.receiveShadow = true; this.root.add(bridgeDeck);
+    for (const side of [-1, 1]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(18, 1.1, .35), stone); rail.position.set(48, 1.35, 34 + side * 3.2); rail.castShadow = true; this.root.add(rail);
+    }
+    this.colliders.push({ type: "box", minX: 39, maxX: 57, minZ: 30.5, maxZ: 37.5 });
   }
 
   private createCapturePoints(materials: MaterialLibrary) {
