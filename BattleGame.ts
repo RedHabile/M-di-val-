@@ -23,6 +23,7 @@ interface AttackState {
   fired: boolean;
   effectPlayed: boolean;
   targetId?: number;
+  swingSide: -1 | 1;
   telegraph?: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 }
 
@@ -359,7 +360,7 @@ export class BattleGame {
     this.previewTime += dt; this.world.update(this.previewTime, dt);
     for (const unit of this.units) {
       unit.walkTime += dt;
-      animateKnight(unit.rig, { time: unit.walkTime, moveSpeed: 0, attack: null, attackTime: 0, attackDuration: 0, blocking: unit.kind === "guardian", stagger: 0, dead: false, deathTime: 0, kind: unit.kind });
+      animateKnight(unit.rig, { time: unit.walkTime, moveSpeed: 0, attack: null, attackTime: 0, attackDuration: 0, attackSide: 1, blocking: unit.kind === "guardian", stagger: 0, dead: false, deathTime: 0, kind: unit.kind });
     }
     const angle = .42 + Math.sin(this.previewTime * .09) * .16;
     this.camera.position.set(Math.sin(angle) * 6.3, 2.45 + Math.sin(this.previewTime * .2) * .1, 5 + Math.cos(angle) * 6.3);
@@ -646,7 +647,7 @@ export class BattleGame {
     };
     const d = definitions[kind], duration = d[0] / speed;
     unit.stamina -= costs[kind]; unit.blocking = false;
-    unit.attack = { kind, time: 0, duration, activeStart: d[1] / speed, activeEnd: d[2] / speed, hit: new Set(), fired: false, effectPlayed: false, targetId };
+    unit.attack = { kind, time: 0, duration, activeStart: d[1] / speed, activeEnd: d[2] / speed, hit: new Set(), fired: false, effectPlayed: false, targetId, swingSide: Math.random() < .5 ? -1 : 1 };
     if (kind === "slam" || kind === "charge") this.createTelegraph(unit, kind);
     if (kind === "heavy" || kind === "slam" || kind === "charge") this.audio.play("heavy"); else if (kind !== "shoot") this.audio.play("swing");
     return true;
@@ -680,7 +681,7 @@ export class BattleGame {
     }
     if (!attack.effectPlayed && previous < attack.activeStart && attack.time >= attack.activeStart) {
       attack.effectPlayed = true;
-      if (attack.kind !== "shoot" && attack.kind !== "slam" && attack.kind !== "charge") this.effects.slash(unit.rig.root.position, unit.yaw, attack.kind === "heavy", unit.team);
+      if (attack.kind !== "shoot" && attack.kind !== "slam" && attack.kind !== "charge") this.effects.slash(unit.rig.root.position, unit.yaw, attack.kind === "heavy", unit.team, attack.swingSide);
       if (attack.kind === "shoot") this.fireArrow(unit, attack.targetId);
       if (attack.kind === "slam") this.bossSlam(unit, attack);
       if (attack.kind === "slam") { this.cameraShake = Math.max(this.cameraShake, .75); this.audio.play("slam"); }
@@ -782,9 +783,10 @@ export class BattleGame {
     target.hp -= damage; target.lastDamaged = this.elapsed; target.stagger = Math.max(target.stagger, heavy ? .38 : .14);
     if (heavy) this.cancelAttack(target);
     target.velocity.addScaledVector(direction, heavy ? 2.3 : .65);
-    this.audio.play("hit"); this.effects.burst(impact, "#7d181b", heavy ? 22 : 12, heavy ? 4.6 : 3, "blood");
-    this.effects.decal(target.rig.root.position.clone().add(new THREE.Vector3((Math.random() - .5) * .9, 0, (Math.random() - .5) * .9)), .3 + Math.random() * .3 + (heavy ? .25 : 0));
-    this.effects.burst(impact, "#c6b68a", 4, 2.5);
+    this.audio.play("hit");
+    this.effects.burst(impact, "#d96b5e", heavy ? 15 : 8, heavy ? 3.8 : 2.6, "spark");
+    this.effects.burst(impact, "#e8d2a0", heavy ? 10 : 5, heavy ? 3.2 : 2.1, "spark");
+    if (heavy) this.effects.burst(impact.clone().add(new THREE.Vector3(0, -.45, 0)), "#a99a7c", 7, 1.8, "dust");
     const rounded = Math.max(1, Math.round(damage));
     if (attacker.kind === "player" || target.kind === "player" || target.id === this.lockedId) this.effects.text(impact.clone().add(new THREE.Vector3(0, .38, 0)), String(rounded), attacker.kind === "player" ? "#f3d59a" : "#ee8c7f", heavy);
     if (attacker.kind === "player") { this.special = Math.min(100, this.special + damage * .16); this.cameraShake = Math.max(this.cameraShake, heavy ? .34 : .14); }
@@ -839,7 +841,7 @@ export class BattleGame {
 
   private animateUnit(unit: Unit, dt: number) {
     const speed = unit.velocity.length(); unit.walkTime += dt * (speed > .2 ? 1 : .35);
-    animateKnight(unit.rig, { time: unit.walkTime, moveSpeed: speed, attack: unit.attack?.kind ?? null, attackTime: unit.attack?.time ?? 0, attackDuration: unit.attack?.duration ?? 0, blocking: unit.blocking, stagger: unit.stagger, dead: unit.dead, deathTime: unit.deathTime, kind: unit.kind });
+    animateKnight(unit.rig, { time: unit.walkTime, moveSpeed: speed, attack: unit.attack?.kind ?? null, attackTime: unit.attack?.time ?? 0, attackDuration: unit.attack?.duration ?? 0, attackSide: unit.attack?.swingSide ?? 1, blocking: unit.blocking, stagger: unit.stagger, dead: unit.dead, deathTime: unit.deathTime, kind: unit.kind });
     unit.label.update(unit.name, unit.team, unit.hp, unit.maxHp, unit.kind);
   }
 

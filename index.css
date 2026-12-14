@@ -423,3 +423,17 @@ kbd { display: inline-block; padding: 3px 6px; border: 1px solid #59605b; border
 .menu-footer { font-size: 10px; } .menu-tip { width: 310px; } .menu-tip span, .menu-tip p { font-size: 12px; }
 .weapon-card p, .upgrade-row p { font-size: 11px; } .weapon-card span { font-size: 9px; }
 .help-grid p, .help-grid ul { font-size: 12px; }
+
+
+/* Profile statistics strip */
+.menu-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin:0 0 15px; }
+.menu-stats > div { min-width:0; padding:9px 8px 8px; border:1px solid rgba(205,180,122,.2); background:linear-gradient(145deg,rgba(23,31,33,.88),rgba(8,13,15,.82)); text-align:center; }
+.menu-stats strong { display:block; overflow:hidden; color:#f0dfb8; font:700 clamp(16px,1.8vw,22px) Georgia,serif; text-overflow:ellipsis; }
+.menu-stats span { display:block; margin-top:4px; color:#909b97; font-size:clamp(6px,.65vw,8px); font-weight:800; letter-spacing:.08em; white-space:nowrap; }
+.impact-pulse { position:absolute; inset:0; z-index:3; pointer-events:none; background:radial-gradient(ellipse at center,transparent 42%,rgba(166,35,34,.5) 100%); transition:opacity .08s linear; }
+@media (max-width:760px) {
+  .menu-stats { gap:4px; margin-bottom:10px; }
+  .menu-stats > div { padding:7px 3px 6px; }
+  .menu-stats strong { font-size:15px; }
+  .menu-stats span { font-size:6px; letter-spacing:.02em; }
+}

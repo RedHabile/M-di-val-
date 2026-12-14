@@ -477,6 +477,7 @@ export interface KnightAnimation {
   attack: string | null;
   attackTime: number;
   attackDuration: number;
+  attackSide: -1 | 1;
   blocking: boolean;
   stagger: number;
   dead: boolean;
@@ -506,7 +507,12 @@ export function animateKnight(rig: KnightRig, a: KnightAnimation) {
   let phi = a.kind === "pikeman" ? -Math.PI : -2 + s * .06 * move;
   if (rig.shield) { rig.leftArm.rotation.set(-.28 - s * .2 * move, 0, -.14); rig.leftElbow.rotation.set(-.55, 0, 0); }
   if (rig.bow) { rig.leftArm.rotation.set(-1.15, 0, -.12); rig.leftElbow.rotation.x = -.12; rig.rightArm.rotation.set(-.25 + s * .2 * move, 0, .12); rig.bow.arrow.visible = true; setBowString(rig.bow, 0); }
-  if (a.blocking) { rig.leftArm.rotation.set(-1.12, 0, -.32); rig.leftElbow.rotation.x = -1; rig.torso.rotation.x = .1; }
+  if (a.blocking) {
+    rig.leftArm.rotation.set(-1.38, 0, -.12);
+    rig.leftElbow.rotation.set(-.82, 0, .08);
+    rig.torso.rotation.set(.16, 0, 0);
+    rig.head.rotation.x = -.08;
+  }
   if (a.attack) {
     const t = Math.min(1, a.attackTime / Math.max(.01, a.attackDuration));
     const heavy = a.attack === "heavy" || a.attack === "slam";
@@ -528,13 +534,25 @@ export function animateKnight(rig: KnightRig, a: KnightAnimation) {
       rig.torso.rotation.x = t > .46 ? .24 : -.12;
       phi = t < .46 ? lerp(-2, -3.05, t / .46) : lerp(-3.05, -.55, Math.min(1, (t - .46) / .4));
       if (a.kind === "raider" || a.kind === "boss") rig.leftArm.rotation.x = rig.rightArm.rotation.x;
-    } else if (t < .34) {
-      const w = t / .34;
-      rig.rightArm.rotation.set(-.35 - w * .4, 0, .09 + w * 1.12); rig.torso.rotation.y = -.28 * w; phi = lerp(-2.1, -2.8, w);
+    } else if (t < .38) {
+      const windup = t / .38;
+      const side = a.attackSide;
+      rig.rightArm.rotation.set(-.28 - windup * .42, 0, side * (.12 + windup * 1.02));
+      rig.rightElbow.rotation.x = -.18 - windup * .22;
+      rig.leftArm.rotation.z = -.16 - side * .08;
+      rig.torso.rotation.y = -side * .32 * windup;
+      rig.torso.rotation.x = -.06;
+      phi = lerp(-2.05, -2.82, windup);
     } else {
-      const u = Math.min(1, (t - .34) / .42);
-      rig.rightArm.rotation.set(-.75 - Math.sin(u * Math.PI) * .55, 0, 1.21 - u * 2.05); rig.rightElbow.rotation.x = -.25;
-      rig.torso.rotation.y = -.28 + u * .58; phi = lerp(-2.8, -.7, u);
+      const sweep = Math.min(1, (t - .38) / .4);
+      const eased = 1 - Math.pow(1 - sweep, 3);
+      const side = a.attackSide;
+      rig.rightArm.rotation.set(-.7 - Math.sin(sweep * Math.PI) * .34, 0, side * (1.14 - eased * 2.18));
+      rig.rightElbow.rotation.x = -.28 - Math.sin(sweep * Math.PI) * .18;
+      rig.leftArm.rotation.z = -.12 + side * .18 * eased;
+      rig.torso.rotation.y = -side * .32 + side * .68 * eased;
+      rig.torso.rotation.x = .08 + Math.sin(sweep * Math.PI) * .1;
+      phi = lerp(-2.82, -.62, eased);
     }
   }
   if (a.stagger > 0) {
@@ -550,9 +568,14 @@ export function animateKnight(rig: KnightRig, a: KnightAnimation) {
   if (bowman) rig.weapon.rotation.set(-leftPitch, 0, -rig.leftArm.rotation.z * .8);
   else rig.weapon.rotation.set(phi - (rig.rightArm.rotation.x + rig.rightElbow.rotation.x), 0, 0);
   if (rig.shield) {
-    rig.shield.rotation.set(-leftPitch, 0, -rig.leftArm.rotation.z * .8);
+    rig.shield.rotation.set(
+      a.blocking ? .12 : -leftPitch,
+      0,
+      a.blocking ? -.04 : -rig.leftArm.rotation.z * .8,
+    );
     const face = rig.shield.children[0];
-    face.position.set(a.blocking ? -.02 : -.12, a.blocking ? .06 : .02, a.blocking ? .2 : .08); face.rotation.y = a.blocking ? 0 : -.25;
+    face.position.set(a.blocking ? .12 : -.12, a.blocking ? .1 : .02, a.blocking ? .24 : .08);
+    face.rotation.y = a.blocking ? 0 : -.25;
   }
   if (rig.cape) {
     rig.cape.rotation.x = .08 + move * .22 + Math.sin(a.time * 2.3) * .025;

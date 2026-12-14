@@ -3,7 +3,7 @@ import type { MaterialLibrary } from "./materials";
 import type { Team } from "./types";
 
 // Whole battlefield (castle, camp, points, colliders) is built at 1x then scaled up.
-export const MAP_SCALE = 1.7;
+export const MAP_SCALE = 1.82;
 
 export type Collider =
   | { type: "circle"; x: number; z: number; r: number }
@@ -96,7 +96,7 @@ export class Battlefield {
     const inPlay = (x: number, z: number) => Math.abs(x) < 34 && z > -30 && z < 36;
     const inCastle = (x: number, z: number) => Math.abs(x) < 40 && z > -46 && z < -20;
     const spots: [number, number][] = [];
-    while (spots.length < 110) { const x = rnd(-72, 72), z = rnd(-52, 66); if (!inPlay(x, z) && !inCastle(x, z)) spots.push([x, z]); }
+    while (spots.length < 128) { const x = rnd(-72, 72), z = rnd(-52, 66); if (!inPlay(x, z) && !inCastle(x, z)) spots.push([x, z]); }
     const trunkGeo = new THREE.CylinderGeometry(.26, .42, 4.6, 8); trunkGeo.translate(0, 2.3, 0);
     const trunks = new THREE.InstancedMesh(trunkGeo, materials.wood, spots.length);
     const crowns = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.7, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95, flatShading: true }), spots.length * 3);
@@ -112,8 +112,8 @@ export class Battlefield {
       if (Math.abs(x) < 46 && z > -38 && z < 40) this.colliders.push({ type: "circle", x, z, r: .7 * s });
     });
     trunks.castShadow = crowns.castShadow = true; this.root.add(trunks, crowns);
-    const bushes = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.7, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }), 220);
-    for (let i = 0; i < 220; i++) {
+    const bushes = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.7, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }), 260);
+    for (let i = 0; i < 260; i++) {
       const x = rnd(-70, 70), z = rnd(-52, 64);
       if (inCastle(x, z)) { i--; continue; }
       dummy.position.set(x, .3, z); dummy.rotation.set(0, rnd(0, 6), 0); dummy.scale.set(rnd(.7, 1.5), rnd(.6, 1.1), rnd(.7, 1.5)); dummy.updateMatrix();
@@ -225,7 +225,7 @@ export class Battlefield {
       }
       this.colliders.push({ type: "circle", x, z, r: .75 });
     }
-    for (let i = 0; i < 170; i++) {
+    for (let i = 0; i < 205; i++) {
       const x = (Math.random() - .5) * 140, z = (Math.random() - .5) * 120;
       if (Math.abs(x) < 29 && z > -27 && z < 28) continue;
       const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(.25 + Math.random() * .75, 1), rockMat); rock.position.set(x, .15, z); rock.scale.y = .45 + Math.random() * .5; rock.rotation.set(Math.random(), Math.random(), Math.random()); rock.castShadow = rock.receiveShadow = true; this.root.add(rock);

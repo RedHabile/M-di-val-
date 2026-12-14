@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { MAP_SCALE } from "./environment";
 import { Flag, FlaskConical, Heart, Pause, Shield, Skull, Sparkles, Swords, Volume2, VolumeX, Zap } from "lucide-react";
 import type { HudSnapshot } from "./types";
@@ -31,40 +31,7 @@ function Minimap({ hud }: { hud: HudSnapshot }) {
   );
 }
 
-interface Splat { style: CSSProperties; drips: CSSProperties[] }
-let splatBatch = 0;
-function makeSplat(): Splat {
-  const side = Math.floor(Math.random() * 4), along = 4 + Math.random() * 92, size = 90 + Math.random() * 190, edge = -size * (.3 + Math.random() * .25);
-  const style = { width: size, height: size * (.75 + Math.random() * .5), ["--r" as string]: `${Math.random() * 360}deg` } as CSSProperties;
-  if (side === 0) Object.assign(style, { left: `${along}%`, top: edge });
-  else if (side === 1) Object.assign(style, { left: `${along}%`, bottom: edge });
-  else if (side === 2) Object.assign(style, { top: `${along}%`, left: edge });
-  else Object.assign(style, { top: `${along}%`, right: edge });
-  const drips = side === 0 ? Array.from({ length: Math.random() < .6 ? 2 : 1 }, () => ({ left: `calc(${along}% + ${size * (.25 + Math.random() * .5)}px)`, top: size * .25, height: 50 + Math.random() * 110 })) : [];
-  return { style, drips };
-}
 
-// Red edge flash + blood splatters that appear on every hit, plus permanent stains at low health.
-function BloodOverlay({ hit, health }: { hit: number; health: number }) {
-  const [batches, setBatches] = useState<{ id: number; items: Splat[] }[]>([]);
-  const previous = useRef(0);
-  useEffect(() => {
-    if (hit > previous.current + .18) {
-      const id = ++splatBatch, count = hit > .7 ? 6 : 2;
-      setBatches(list => [...list.slice(-4), { id, items: Array.from({ length: count }, makeSplat) }]);
-      window.setTimeout(() => setBatches(list => list.filter(item => item.id !== id)), 4600);
-    }
-    previous.current = hit;
-  }, [hit]);
-  const low = Math.max(0, Math.min(1, (55 - health) / 55));
-  return <div className="blood-layer">
-    {low > 0 && <div className="blood-low" style={{ opacity: low }} />}
-    {batches.flatMap(batch => batch.items.flatMap((splat, i) => [
-      <div key={`${batch.id}-${i}`} className="blood-splat" style={splat.style} />,
-      ...splat.drips.map((drip, j) => <i key={`${batch.id}-${i}-${j}`} className="blood-drip" style={drip} />),
-    ]))}
-  </div>;
-}
 
 export default function GameHud({ hud, game, feed, muted, onMute }: { hud: HudSnapshot; game: BattleGame; feed: { id: number; text: string; tone: string }[]; muted: boolean; onMute: () => void }) {
   const healthPercent = hud.health / hud.maxHealth * 100;
@@ -72,7 +39,7 @@ export default function GameHud({ hud, game, feed, muted, onMute }: { hud: HudSn
   return (
     <div className="hud-root">
       <div className="damage-vignette" style={{ opacity: Math.min(1, Math.max(hud.hitFlash * .9, healthPercent < 30 ? .35 + Math.sin(hud.elapsed * 4) * .1 : 0)) }} />
-      <BloodOverlay hit={hud.hitFlash} health={healthPercent} />
+      <div className="impact-pulse" style={{ opacity: Math.min(.42, hud.hitFlash * .34 + (healthPercent < 25 ? .12 : 0)) }} />
       <header className="battle-header">
         <div className="team-score blue-score">
           <div className="team-orb">L</div><div className="score-copy"><span>ORDRE DU LYS</span><strong>{hud.blueScore}</strong></div>

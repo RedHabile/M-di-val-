@@ -49,6 +49,12 @@ export default function MainMenu({ profile, setProfile, mode, setMode, difficult
         <div className="game-logo"><LilyMark size={64} /><h1>WAR <em>THE</em><br /><strong>KNIGHTS</strong></h1></div>
         <p className="game-subtitle">LES BANNIÈRES D’ACIER</p>
         <p className="menu-description">Reprenez les quatre bastions du royaume aux côtés de votre compagnie. Maîtrisez la lame, la parade et l’art de la guerre.</p>
+        <div className="menu-stats" aria-label="Statistiques du profil">
+          <div><strong>{profile.battles}</strong><span>BATAILLES</span></div>
+          <div><strong>{profile.victories}</strong><span>VICTOIRES</span></div>
+          <div><strong>{profile.bestScore.toLocaleString("fr-FR")}</strong><span>MEILLEUR SCORE</span></div>
+          <div><strong>15</strong><span>COMBATTANTS IA</span></div>
+        </div>
         <div className="mode-selector">
           <button className={mode === "conquest" ? "selected" : ""} onClick={() => setMode("conquest")}><Flag size={21} /><div><strong>CONQUÊTE</strong><span>4 zones · 800 points · réapparitions</span></div>{mode === "conquest" && <Check size={17} />}</button>
           <button className={mode === "siege" ? "selected" : ""} onClick={() => setMode("siege")}><Crown size={21} /><div><strong>ASSAUT DU CHÂTEAU</strong><span>4 étapes · 3 vies · boss final</span></div>{mode === "siege" && <Check size={17} />}</button>
@@ -57,7 +63,7 @@ export default function MainMenu({ profile, setProfile, mode, setMode, difficult
         <button className="start-battle" onClick={onStart}><Swords size={25} /><span>ENTRER EN BATAILLE</span><ChevronRight size={22} /></button>
         <div className="secondary-actions"><button onClick={() => setPanel("armory")}><Shield size={18} /> ARMURERIE</button><button onClick={() => setPanel("help")}><BookOpen size={18} /> GUIDE DE COMBAT</button></div>
       </main>
-      <div className="menu-footer"><span><i /> SOLO LOCAL · 15 COMBATTANTS IA</span><span>CLAVIER + SOURIS · COMMANDES TACTILES</span><span>PROGRESSION SAUVEGARDÉE</span></div>
+      <div className="menu-footer"><span><i /> BATAILLE SOLO · 15 COMBATTANTS IA</span><span>CLAVIER · SOURIS · TACTILE</span><span>PROGRESSION LOCALE</span></div>
       <div className="menu-tip"><Sparkles size={16} /><span>Conseil de maître d’armes</span><p>Une garde levée au dernier instant déclenche une parade parfaite et brise l’élan adverse.</p></div>
 
       {panel !== "none" && <div className="modal-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) setPanel("none"); }}>

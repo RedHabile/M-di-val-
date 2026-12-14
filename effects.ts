@@ -64,12 +64,20 @@ export class CombatEffects {
     if (this.decals.length > 110) this.scene.remove(this.decals.shift()!);
   }
 
-  slash(position: THREE.Vector3, yaw: number, heavy: boolean, team: Team) {
-    const material = new THREE.MeshBasicMaterial({ color: team === "blue" ? 0xb9d8ef : 0xf0b0a1, transparent: true, opacity: heavy ? .55 : .38, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
-    const arc = new THREE.Mesh(new THREE.RingGeometry(.65, heavy ? 2.05 : 1.7, 48, 1, -.35, heavy ? 3.7 : 3.15), material);
-    arc.position.copy(position).add(new THREE.Vector3(0, 1.15, 0)); arc.rotation.y = yaw; arc.rotation.z = heavy ? -.6 : .3;
+  slash(position: THREE.Vector3, yaw: number, heavy: boolean, team: Team, side: -1 | 1 = 1) {
+    const tint = team === "blue" ? 0xc5e5ff : 0xffc2b5;
+    const material = new THREE.MeshBasicMaterial({ color: tint, transparent: true, opacity: heavy ? .62 : .48, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+    const start = side > 0 ? -.92 : Math.PI - .92;
+    const arc = new THREE.Mesh(new THREE.RingGeometry(.72, heavy ? 2.18 : 1.78, 56, 1, start, heavy ? 3.55 : 2.72), material);
+    arc.position.copy(position).add(new THREE.Vector3(0, 1.2, 0));
+    arc.rotation.y = yaw;
+    arc.rotation.z = side * (heavy ? -.52 : .28);
     this.scene.add(arc);
-    this.items.push({ object: arc, velocity: new THREE.Vector3(), life: .17, maxLife: .17, gravity: 0, spin: new THREE.Vector3(), fade: true, grow: .35 });
+    this.items.push({ object: arc, velocity: new THREE.Vector3(0, .12, 0), life: heavy ? .23 : .19, maxLife: heavy ? .23 : .19, gravity: 0, spin: new THREE.Vector3(0, 0, -side * .9), fade: true, grow: heavy ? .55 : .38 });
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(.055, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe6ad, transparent: true, opacity: .9 }));
+    glint.position.copy(position).add(new THREE.Vector3(side * .45, 1.25, .65));
+    this.scene.add(glint);
+    this.items.push({ object: glint, velocity: new THREE.Vector3(side * 1.8, .45, .8), life: .12, maxLife: .12, gravity: 0, spin: new THREE.Vector3(), fade: true, grow: .04 });
   }
 
   text(position: THREE.Vector3, text: string, color = "#f4e5bd", large = false) {
