@@ -437,3 +437,14 @@ kbd { display: inline-block; padding: 3px 6px; border: 1px solid #59605b; border
   .menu-stats strong { font-size:15px; }
   .menu-stats span { font-size:6px; letter-spacing:.02em; }
 }
+
+/* Expanded match setup panel */
+.match-options { margin: 12px 0 2px; padding: 11px 13px; border: 1px solid rgba(199,168,101,.28); background: linear-gradient(120deg,rgba(26,34,32,.88),rgba(9,14,16,.82)); }
+.match-options-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:7px; color:var(--pale-gold); font:700 9px Georgia,serif; letter-spacing:.13em; }
+.match-options-heading small { color:#7f8a84; font:700 7px Inter,sans-serif; }
+.match-options label { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 0; border-top:1px solid rgba(205,180,122,.12); }
+.match-options label span { display:flex; flex-direction:column; gap:3px; }
+.match-options label b { color:#e7dfce; font:700 10px Georgia,serif; }
+.match-options label small { color:#8f9a94; font-size:8px; }
+.match-options select { min-width:105px; padding:7px 8px; border:1px solid #6d6249; background:#11191a; color:#ead9ad; font:700 9px Inter,sans-serif; }
+@media (max-height: 760px) { .menu-content { top: 52%; transform:translateY(-50%) scale(.88); transform-origin:left center; } }
