@@ -464,3 +464,6 @@ kbd { display: inline-block; padding: 3px 6px; border: 1px solid #59605b; border
 .setup-actions button{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 18px;border:1px solid #46504b;background:#141d1e;color:#c6c8bd;font-size:10px;font-weight:800;letter-spacing:.08em}
 .setup-actions .setup-launch{border-color:#e1c47f;background:linear-gradient(120deg,#d2b16b,#9d8046);color:#17150f}
 @media(max-width:600px){.battle-setup-grid{grid-template-columns:1fr;gap:8px;margin:14px 0}.setup-wide{grid-column:auto}.setup-field{padding:10px}.setup-actions button{flex:1;padding:11px 8px}}
+
+.setup-modal{width:min(650px,94vw);max-height:min(86vh,760px);overflow-y:auto}
+.setup-modal .modal-heading{margin-bottom:18px}
