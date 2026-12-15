@@ -29,6 +29,8 @@ export default function App() {
   const profileRef = useRef(profile);
   const [mode, setMode] = useState<GameMode>("conquest");
   const [difficulty, setDifficulty] = useState<Difficulty>("veteran");
+  const [scoreTarget, setScoreTarget] = useState(1200);
+  const [teamLives, setTeamLives] = useState(5);
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [feed, setFeed] = useState<FeedEvent[]>([]);
   const [result, setResult] = useState<MatchResult | null>(null);
@@ -107,7 +109,7 @@ export default function App() {
       <div className="three-mount" ref={mount} />
       {loading && <div className="loading-screen"><div className="loading-crest"><Shield size={44} /></div><h1>WAR THE KNIGHTS</h1><p>Forge des armures et rassemblement des compagnies…</p><div><i /></div></div>}
       {error && <div className="engine-error"><Shield size={40} /><h2>LE CHAMP DE BATAILLE EST INACCESSIBLE</h2><p>{error}</p><button onClick={() => window.location.reload()}>RECHARGER</button></div>}
-      {!loading && !error && screen === "menu" && <MainMenu profile={profile} setProfile={updateProfile} mode={mode} setMode={setMode} difficulty={difficulty} setDifficulty={setDifficulty} onStart={startMatch} muted={muted} onMute={toggleMute} />}
+      {!loading && !error && screen === "menu" && <MainMenu profile={profile} setProfile={updateProfile} mode={mode} setMode={setMode} difficulty={difficulty} setDifficulty={setDifficulty} scoreTarget={scoreTarget} setScoreTarget={setScoreTarget} teamLives={teamLives} setTeamLives={setTeamLives} onStart={startMatch} muted={muted} onMute={toggleMute} />}
       {!error && screen === "playing" && hud && gameRef.current && <GameHud hud={hud} game={gameRef.current} feed={feed} muted={muted} onMute={toggleMute} />}
       {screen === "playing" && !hud && !loading && <div className="battle-deployment"><Swords size={32} /><span>DÉPLOIEMENT DES BANNIÈRES</span></div>}
       {screen === "result" && result && <ResultScreen result={result} oldLevel={levelChange.from} newLevel={levelChange.to} onRestart={startMatch} onMenu={returnToMenu} />}
