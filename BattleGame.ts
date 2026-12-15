@@ -155,7 +155,7 @@ export class BattleGame {
   private comboTimer = 0;
   private special = 0;
   private potions = 3;
-  private lives = 3;
+  private teamLives: Record<Team, number> = { blue: 5, red: 5 };
   private hitFlash = 0;
   private hudClock = 0;
   private lastTime = performance.now();
@@ -309,7 +309,7 @@ export class BattleGame {
     for (const p of this.projectiles) this.scene.remove(p.group); this.projectiles.length = 0;
     this.effects.clear(); this.boss = null; this.bossSpawned = false; this.lockedId = null;
     this.elapsed = 0; this.blueScore = 0; this.redScore = 0; this.scoreClock = 0; this.stage = 0;
-    this.kills = 0; this.deaths = 0; this.captureCount = 0; this.combo = 0; this.special = 0; this.potions = 3; this.lives = this.options?.teamLives ?? 5; this.hitFlash = 0;
+    this.kills = 0; this.deaths = 0; this.captureCount = 0; this.combo = 0; this.special = 0; this.potions = 3; const reserve = this.options?.teamLives ?? 5; this.teamLives = { blue: reserve, red: reserve }; this.hitFlash = 0;
     this.captures = [0, 1, 2, 3].map(i => ({ owner: i === 3 ? "red" : "neutral", progress: i === 3 ? -100 : 0, contested: false, active: true }));
     const profile = this.options!.profile;
     this.player = this.spawnUnit("player", "blue", this.world.blueSpawn.clone(), Math.PI, "Vous");
@@ -870,7 +870,17 @@ export class BattleGame {
     else if (Math.random() < .55) this.feed(`${attacker.name} a vaincu ${target.name}.`, attacker.team);
     if (target.kind === "player") {
       this.deaths++; this.combo = 0; this.lockedId = null;
-      if (this.options?.mode === "siege") this.lives--;
+    }
+    // Shared team reserve: every fallen respawning fighter consumes one ticket.
+    if (target.canRespawn && target.kind !== "boss") {
+      this.teamLives[target.team] = Math.max(0, this.teamLives[target.team] - 1);
+      const remaining = this.teamLives[target.team];
+      this.feed(`${target.team === "blue" ? "Lys" : "Compagnie rouge"} : ${remaining} réapparition${remaining > 1 ? "s" : ""} restante${remaining > 1 ? "s" : ""}.`, target.team);
+      if (remaining <= 0) {
+        this.finish(target.team !== "blue", target.team === "blue"
+          ? "Votre équipe n'a plus aucune réapparition : la compagnie rouge remporte la bataille."
+          : "La compagnie rouge n'a plus aucune réapparition : votre équipe remporte la bataille.");
+      }
     }
     if (target.kind === "boss") {
       this.feed("Le général Morcant est tombé !", "gold");
@@ -882,9 +892,7 @@ export class BattleGame {
     unit.deathTime += dt; this.animateUnit(unit, dt);
     if (unit.deathTime > 1.8) unit.label.sprite.visible = false;
     if (!unit.canRespawn || this.ended) return;
-    if (unit.kind === "player" && this.options?.mode === "siege" && this.lives <= 0) {
-      if (unit.deathTime > 1.2) this.finish(false, "Les réserves de réapparition sont épuisées avant la prise du château."); return;
-    }
+    if (this.teamLives[unit.team] <= 0) return;
     if (this.options?.mode === "siege" && this.stage >= 4 && unit.team === "red") return;
     unit.respawn -= dt;
     if (unit.respawn <= 0) this.respawnUnit(unit);
@@ -1087,7 +1095,7 @@ export class BattleGame {
     this.callbacks.onHud({
       blueScore: Math.floor(this.blueScore), redScore: Math.floor(this.redScore), scoreTarget: this.scoreTarget,
       health: Math.max(0, this.player.hp), maxHealth: this.player.maxHp, stamina: this.player.stamina, maxStamina: this.player.maxStamina,
-      potions: this.potions, lives: this.lives, kills: this.kills, deaths: this.deaths, captures: this.captureCount, combo: this.combo, special: this.special,
+      potions: this.potions, lives: this.teamLives.blue, kills: this.kills, deaths: this.deaths, captures: this.captureCount, combo: this.combo, special: this.special,
       buffTime: this.player.buffTime, points: this.world.points.map((p, i) => ({ id: p.id, name: p.name, owner: this.captures[i].owner, progress: this.captures[i].progress, active: this.captures[i].active, contested: this.captures[i].contested, x: p.position.x, z: p.position.z })),
       units: this.units.map(u => ({ id: u.id, team: u.team, x: u.rig.root.position.x, z: u.rig.root.position.z, yaw: u.yaw, kind: u.kind, dead: u.dead })),
       playerX: this.player.rig.root.position.x, playerZ: this.player.rig.root.position.z, playerYaw: this.player.yaw,
