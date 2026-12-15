@@ -66,7 +66,7 @@ export default function MainMenu({ profile, setProfile, mode, setMode, difficult
       <div className="menu-tip"><Sparkles size={16} /><span>Conseil de maître d’armes</span><p>Une garde levée au dernier instant déclenche une parade parfaite et brise l’élan adverse.</p></div>
 
       {panel !== "none" && <div className="modal-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) setPanel("none"); }}>
-        <section className={`menu-modal ${panel === "armory" ? "armory-modal" : "help-modal"}`}>
+        <section className={`menu-modal ${panel === "armory" ? "armory-modal" : panel === "setup" ? "setup-modal" : "help-modal"}`}>
           <button className="modal-close" onClick={() => setPanel("none")}><X size={22} /></button>
           {panel === "setup" ? <>
             <div className="modal-heading"><Swords size={29} /><div><span>PRÉPARATION DE LA COMPAGNIE</span><h2>CONFIGURER LA BATAILLE</h2><p>Choisissez votre terrain, votre équipement et les règles de la partie.</p></div></div>
