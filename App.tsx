@@ -95,7 +95,7 @@ export default function App() {
   const startMatch = () => {
     if (!gameRef.current) return;
     setResult(null); setHud(null); setFeed([]); setPaused(false); setShowPauseHelp(false); setScreen("playing");
-    gameRef.current.start({ mode, difficulty, profile: profileRef.current });
+    gameRef.current.start({ mode, difficulty, scoreTarget, teamLives, profile: profileRef.current });
   };
   const returnToMenu = () => {
     setScreen("menu"); setResult(null); setHud(null); setFeed([]); setPaused(false); setShowPauseHelp(false); setSession(value => value + 1);
