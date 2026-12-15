@@ -13,12 +13,16 @@ interface Props {
   setMode: (mode: GameMode) => void;
   difficulty: Difficulty;
   setDifficulty: (difficulty: Difficulty) => void;
+  scoreTarget: number;
+  setScoreTarget: (value: number) => void;
+  teamLives: number;
+  setTeamLives: (value: number) => void;
   onStart: () => void;
   muted: boolean;
   onMute: () => void;
 }
 
-export default function MainMenu({ profile, setProfile, mode, setMode, difficulty, setDifficulty, onStart, muted, onMute }: Props) {
+export default function MainMenu({ profile, setProfile, mode, setMode, difficulty, setDifficulty, scoreTarget, setScoreTarget, teamLives, setTeamLives, onStart, muted, onMute }: Props) {
   const [panel, setPanel] = useState<"none" | "armory" | "help">("none");
   const level = levelFromXp(profile.xp), levelProgress = profile.xp % LEVEL_XP;
   const buy = (key: keyof Upgrades) => {
@@ -56,8 +60,13 @@ export default function MainMenu({ profile, setProfile, mode, setMode, difficult
           <div><strong>15</strong><span>COMBATTANTS IA</span></div>
         </div>
         <div className="mode-selector">
-          <button className={mode === "conquest" ? "selected" : ""} onClick={() => setMode("conquest")}><Flag size={21} /><div><strong>CONQUÊTE</strong><span>4 zones · 800 points · réapparitions</span></div>{mode === "conquest" && <Check size={17} />}</button>
-          <button className={mode === "siege" ? "selected" : ""} onClick={() => setMode("siege")}><Crown size={21} /><div><strong>ASSAUT DU CHÂTEAU</strong><span>4 étapes · 3 vies · boss final</span></div>{mode === "siege" && <Check size={17} />}</button>
+          <button className={mode === "conquest" ? "selected" : ""} onClick={() => setMode("conquest")}><Flag size={21} /><div><strong>CONQUÊTE</strong><span>4 zones · score personnalisable · réapparitions</span></div>{mode === "conquest" && <Check size={17} />}</button>
+          <button className={mode === "siege" ? "selected" : ""} onClick={() => setMode("siege")}><Crown size={21} /><div><strong>ASSAUT DU CHÂTEAU</strong><span>4 étapes · réserves personnalisables · boss final</span></div>{mode === "siege" && <Check size={17} />}</button>
+        </div>
+        <div className="match-options">
+          <div className="match-options-heading"><span>CONFIGURATION DE LA PARTIE</span><small>PERSONNALISEZ VOTRE BATAILLE</small></div>
+          <label><span><b>Score à atteindre</b><small>Points nécessaires pour gagner en conquête</small></span><select value={scoreTarget} onChange={event => setScoreTarget(Number(event.target.value))}><option value={800}>800 points</option><option value={1200}>1 200 points</option><option value={1600}>1 600 points</option><option value={2000}>2 000 points</option></select></label>
+          <label><span><b>Réapparitions de l'équipe</b><small>Réserves de vies en assaut du château</small></span><select value={teamLives} onChange={event => setTeamLives(Number(event.target.value))}><option value={3}>3 vies</option><option value={5}>5 vies</option><option value={8}>8 vies</option><option value={12}>12 vies</option><option value={99}>Illimitées</option></select></label>
         </div>
         <div className="difficulty-row"><span>DIFFICULTÉ</span><div>{(["knight", "veteran", "legend"] as Difficulty[]).map(value => <button key={value} onClick={() => setDifficulty(value)} className={difficulty === value ? "selected" : ""}>{value === "knight" ? "CHEVALIER" : value === "veteran" ? "VÉTÉRAN" : "LÉGENDE"}</button>)}</div></div>
         <button className="start-battle" onClick={onStart}><Swords size={25} /><span>ENTRER EN BATAILLE</span><ChevronRight size={22} /></button>
