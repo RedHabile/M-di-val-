@@ -251,20 +251,6 @@ function createShield(materials: MaterialLibrary, team: Team, heavy = false) {
   return group;
 }
 
-function createCape(material: THREE.Material, large = false) {
-  const geometry = new THREE.PlaneGeometry(large ? .76 : .62, large ? 1.2 : .92, 12, 16);
-  const p = geometry.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i);
-    p.setZ(i, Math.sin(x * 36) * .025 + Math.pow((.5 - y), 2) * .035);
-    p.setX(i, x * (1 + (.5 - y) * .14));
-  }
-  geometry.computeVertexNormals();
-  const cape = new THREE.Mesh(geometry, material);
-  cape.castShadow = true;
-  return cape;
-}
-
 function addLily(parent: THREE.Object3D, material: THREE.Material, z: number) {
   const lily = new THREE.Shape();
   lily.moveTo(0, .075); lily.bezierCurveTo(-.025, .035, -.025, .005, -.012, -.015);
@@ -458,7 +444,7 @@ export function createKnight(options: KnightOptions): KnightRig {
     leftElbow: left.elbow, rightElbow: right.elbow,
     leftLeg: leftLeg.leg, rightLeg: rightLeg.leg,
     leftKnee: leftLeg.knee, rightKnee: rightLeg.knee,
-    rightHand: right.hand, weapon, shield, bow, cape, labelAnchor,
+    rightHand: right.hand, weapon, shield, bow, labelAnchor,
   };
 }
 
@@ -567,9 +553,5 @@ export function animateKnight(rig: KnightRig, a: KnightAnimation) {
     const face = rig.shield.children[0];
     face.position.set(a.blocking ? .12 : -.12, a.blocking ? .1 : .02, a.blocking ? .24 : .08);
     face.rotation.y = a.blocking ? 0 : -.25;
-  }
-  if (rig.cape) {
-    rig.cape.rotation.x = .08 + move * .22 + Math.sin(a.time * 2.3) * .025;
-    rig.cape.rotation.z = Math.sin(a.time * 1.4) * .018 + s * .03 * move;
   }
 }
