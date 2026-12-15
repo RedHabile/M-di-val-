@@ -26,6 +26,7 @@ export interface GameOptions {
   difficulty: Difficulty;
   scoreTarget: number;
   teamLives: number;
+  teamSize: number;
   profile: Profile;
 }
 
