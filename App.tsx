@@ -69,7 +69,18 @@ export default function App() {
       });
       gameRef.current = game; game.setMuted(muted); setLoading(false);
     } catch (reason) {
-      console.error(reason); setError("Votre navigateur n’a pas pu initialiser le champ de bataille WebGL. Activez l’accélération matérielle puis rechargez la page."); setLoading(false);
+      console.error("Battlefield startup failed:", reason);
+      const detail = reason instanceof Error ? reason.message : String(reason ?? "Erreur inconnue");
+      const webglAvailable = (() => {
+        try {
+          const canvas = document.createElement("canvas");
+          return !!(canvas.getContext("webgl2") || canvas.getContext("webgl"));
+        } catch { return false; }
+      })();
+      setError(webglAvailable
+        ? `Le moteur 3D n’a pas pu démarrer : ${detail}`
+        : "WebGL 2 n’est pas disponible dans cette fenêtre Safari. Fermez les autres onglets lourds, puis rechargez Safari. Si le problème persiste, vérifiez les réglages de contenu et de confidentialité.");
+      setLoading(false);
     }
     return () => { game?.dispose(); if (gameRef.current === game) gameRef.current = null; };
     // A session intentionally creates a clean battlefield and a clean preview.
