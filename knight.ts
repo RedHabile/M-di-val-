@@ -21,7 +21,6 @@ export interface KnightRig {
   weapon: THREE.Group;
   shield?: THREE.Group;
   bow?: BowRig;
-  cape?: THREE.Mesh;
   labelAnchor: THREE.Group;
 }
 
@@ -440,14 +439,6 @@ export function createKnight(options: KnightOptions): KnightRig {
     shield = new THREE.Group(); shield.add(body); left.hand.add(shield);
   }
 
-  let cape: THREE.Mesh | undefined;
-  if (boss || kind === "player" || kind === "guardian") {
-    cape = createCape(cloth, boss);
-    cape.position.set(0, boss ? .03 : .08, -.225);
-    cape.rotation.x = .08;
-    torso.add(cape);
-    for (const side of [-1, 1]) rivet(torso, materials.gold, side * .23, .51, -.16, 1.5);
-  }
 
   // Archer quiver and individually visible arrows.
   if (kind === "archer") {
