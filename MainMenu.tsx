@@ -17,12 +17,14 @@ interface Props {
   setScoreTarget: (value: number) => void;
   teamLives: number;
   setTeamLives: (value: number) => void;
+  teamSize: number;
+  setTeamSize: (value: number) => void;
   onStart: () => void;
   muted: boolean;
   onMute: () => void;
 }
 
-export default function MainMenu({ profile, setProfile, mode, setMode, difficulty, setDifficulty, scoreTarget, setScoreTarget, teamLives, setTeamLives, onStart, muted, onMute }: Props) {
+export default function MainMenu({ profile, setProfile, mode, setMode, difficulty, setDifficulty, scoreTarget, setScoreTarget, teamLives, setTeamLives, teamSize, setTeamSize, onStart, muted, onMute }: Props) {
   const [panel, setPanel] = useState<"none" | "armory" | "help" | "setup">("none");
   const level = levelFromXp(profile.xp), levelProgress = profile.xp % LEVEL_XP;
   const buy = (key: keyof Upgrades) => {
@@ -76,7 +78,8 @@ export default function MainMenu({ profile, setProfile, mode, setMode, difficult
               <label className="setup-field"><span>ARME DU JOUEUR</span><select value={profile.weapon} onChange={event => equip(event.target.value as WeaponId)}>{(Object.keys(WEAPONS) as WeaponId[]).map(id => <option key={id} value={id} disabled={level < WEAPONS[id].level}>{WEAPONS[id].name}{level < WEAPONS[id].level ? ` · niveau ${WEAPONS[id].level}` : ""}</option>)}</select></label>
               <label className="setup-field"><span>DIFFICULTÉ</span><select value={difficulty} onChange={event => setDifficulty(event.target.value as Difficulty)}><option value="knight">Chevalier</option><option value="veteran">Vétéran</option><option value="legend">Légende</option></select></label>
               <label className="setup-field setup-wide"><span>SCORE À ATTEINDRE <b>{scoreTarget.toLocaleString("fr-FR")} points</b></span><input type="range" min="800" max="2400" step="200" value={scoreTarget} onChange={event => setScoreTarget(Number(event.target.value))}/></label>
-              <label className="setup-field setup-wide"><span>RÉAPPARITIONS PAR ÉQUIPE <b>{teamLives}</b></span><input type="range" min="1" max="99" step="1" value={teamLives} onChange={event => setTeamLives(Number(event.target.value))}/><small>Réserve commune à toute l’équipe, pas une réserve par joueur.</small></label>
+              <label className="setup-field setup-wide"><span>COMBATTANTS PAR ÉQUIPE <b>{teamSize} joueurs</b></span><input type="range" min="2" max="32" step="1" value={teamSize} onChange={event => setTeamSize(Number(event.target.value))}/><small>Effectif total de chaque camp, vous compris dans l’équipe du Lys.</small></label>
+              <label className="setup-field setup-wide"><span>RÉAPPARITIONS PAR ÉQUIPE <b>{teamLives}</b></span><input type="range" min="1" max="128" step="1" value={teamLives} onChange={event => setTeamLives(Number(event.target.value))}/><small>Réserve commune à toute l’équipe. Valeur conseillée : au moins {teamSize}, soit une réserve de renforts équivalente à un effectif complet.</small></label>
             </div>
             <div className="setup-actions"><button onClick={() => setPanel("none")}>ANNULER</button><button className="setup-launch" onClick={() => { setPanel("none"); onStart(); }}><Swords size={18}/> LANCER LA PARTIE</button></div>
           </> : panel === "armory" ? <>
