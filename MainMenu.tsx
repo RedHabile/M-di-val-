@@ -23,7 +23,7 @@ interface Props {
 }
 
 export default function MainMenu({ profile, setProfile, mode, setMode, difficulty, setDifficulty, scoreTarget, setScoreTarget, teamLives, setTeamLives, onStart, muted, onMute }: Props) {
-  const [panel, setPanel] = useState<"none" | "armory" | "help">("none");
+  const [panel, setPanel] = useState<"none" | "armory" | "help" | "setup">("none");
   const level = levelFromXp(profile.xp), levelProgress = profile.xp % LEVEL_XP;
   const buy = (key: keyof Upgrades) => {
     setProfile(current => {
@@ -59,17 +59,7 @@ export default function MainMenu({ profile, setProfile, mode, setMode, difficult
           <div><strong>{profile.bestScore.toLocaleString("fr-FR")}</strong><span>MEILLEUR SCORE</span></div>
           <div><strong>15</strong><span>COMBATTANTS IA</span></div>
         </div>
-        <div className="mode-selector">
-          <button className={mode === "conquest" ? "selected" : ""} onClick={() => setMode("conquest")}><Flag size={21} /><div><strong>CONQUÊTE</strong><span>4 zones · score personnalisable · réapparitions</span></div>{mode === "conquest" && <Check size={17} />}</button>
-          <button className={mode === "siege" ? "selected" : ""} onClick={() => setMode("siege")}><Crown size={21} /><div><strong>ASSAUT DU CHÂTEAU</strong><span>4 étapes · réserves personnalisables · boss final</span></div>{mode === "siege" && <Check size={17} />}</button>
-        </div>
-        <div className="match-options">
-          <div className="match-options-heading"><span>CONFIGURATION DE LA PARTIE</span><small>PERSONNALISEZ VOTRE BATAILLE</small></div>
-          <label><span><b>Score à atteindre</b><small>Points nécessaires pour gagner en conquête</small></span><select value={scoreTarget} onChange={event => setScoreTarget(Number(event.target.value))}><option value={800}>800 points</option><option value={1200}>1 200 points</option><option value={1600}>1 600 points</option><option value={2000}>2 000 points</option></select></label>
-          <label><span><b>Réapparitions par équipe</b><small>Réserve commune : chaque combattant éliminé en consomme une</small></span><select value={teamLives} onChange={event => setTeamLives(Number(event.target.value))}><option value={3}>3 vies</option><option value={5}>5 vies</option><option value={8}>8 vies</option><option value={12}>12 vies</option><option value={99}>99 réapparitions</option></select></label>
-        </div>
-        <div className="difficulty-row"><span>DIFFICULTÉ</span><div>{(["knight", "veteran", "legend"] as Difficulty[]).map(value => <button key={value} onClick={() => setDifficulty(value)} className={difficulty === value ? "selected" : ""}>{value === "knight" ? "CHEVALIER" : value === "veteran" ? "VÉTÉRAN" : "LÉGENDE"}</button>)}</div></div>
-        <button className="start-battle" onClick={onStart}><Swords size={25} /><span>ENTRER EN BATAILLE</span><ChevronRight size={22} /></button>
+        <button className="start-battle" onClick={() => setPanel("setup")}><Swords size={25} /><span>JOUER</span><ChevronRight size={22} /></button>
         <div className="secondary-actions"><button onClick={() => setPanel("armory")}><Shield size={18} /> ARMURERIE</button><button onClick={() => setPanel("help")}><BookOpen size={18} /> GUIDE DE COMBAT</button></div>
       </main>
       <div className="menu-footer"><span><i /> BATAILLE SOLO · 15 COMBATTANTS IA</span><span>CLAVIER · SOURIS · TACTILE</span><span>PROGRESSION LOCALE</span></div>
@@ -78,7 +68,18 @@ export default function MainMenu({ profile, setProfile, mode, setMode, difficult
       {panel !== "none" && <div className="modal-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) setPanel("none"); }}>
         <section className={`menu-modal ${panel === "armory" ? "armory-modal" : "help-modal"}`}>
           <button className="modal-close" onClick={() => setPanel("none")}><X size={22} /></button>
-          {panel === "armory" ? <>
+          {panel === "setup" ? <>
+            <div className="modal-heading"><Swords size={29} /><div><span>PRÉPARATION DE LA COMPAGNIE</span><h2>CONFIGURER LA BATAILLE</h2><p>Choisissez votre terrain, votre équipement et les règles de la partie.</p></div></div>
+            <div className="battle-setup-grid">
+              <label className="setup-field"><span>CARTE</span><select value="aster" disabled><option value="aster">Citadelle d’Aster</option></select><small>Une seule carte est actuellement disponible.</small></label>
+              <label className="setup-field"><span>MODE DE JEU</span><select value={mode} onChange={event => setMode(event.target.value as GameMode)}><option value="conquest">Conquête</option><option value="siege">Assaut du château</option></select></label>
+              <label className="setup-field"><span>ARME DU JOUEUR</span><select value={profile.weapon} onChange={event => equip(event.target.value as WeaponId)}>{(Object.keys(WEAPONS) as WeaponId[]).map(id => <option key={id} value={id} disabled={level < WEAPONS[id].level}>{WEAPONS[id].name}{level < WEAPONS[id].level ? ` · niveau ${WEAPONS[id].level}` : ""}</option>)}</select></label>
+              <label className="setup-field"><span>DIFFICULTÉ</span><select value={difficulty} onChange={event => setDifficulty(event.target.value as Difficulty)}><option value="knight">Chevalier</option><option value="veteran">Vétéran</option><option value="legend">Légende</option></select></label>
+              <label className="setup-field setup-wide"><span>SCORE À ATTEINDRE <b>{scoreTarget.toLocaleString("fr-FR")} points</b></span><input type="range" min="800" max="2400" step="200" value={scoreTarget} onChange={event => setScoreTarget(Number(event.target.value)}/></label>
+              <label className="setup-field setup-wide"><span>RÉAPPARITIONS PAR ÉQUIPE <b>{teamLives}</b></span><input type="range" min="1" max="99" step="1" value={teamLives} onChange={event => setTeamLives(Number(event.target.value))}/><small>Réserve commune à toute l’équipe, pas une réserve par joueur.</small></label>
+            </div>
+            <div className="setup-actions"><button onClick={() => setPanel("none")}>ANNULER</button><button className="setup-launch" onClick={() => { setPanel("none"); onStart(); }}><Swords size={18}/> LANCER LA PARTIE</button></div>
+          </> : panel === "armory" ? <>
             <div className="modal-heading"><Shield size={29} /><div><span>FORGE DE LA GARNISON</span><h2>ARMURERIE</h2><p>Améliorations permanentes, appliquées à votre prochaine bataille.</p></div><div className="modal-gold"><Coins size={18} /> {profile.gold.toLocaleString("fr-FR")}</div></div>
             <div className="armory-grid">
               <div className="weapon-vault"><h3><Sword size={18} /> LAMES DE L’ORDRE</h3>{(Object.keys(WEAPONS) as WeaponId[]).map(id => {
