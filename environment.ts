@@ -310,12 +310,6 @@ export class Battlefield {
       const span = new THREE.Mesh(new THREE.BoxGeometry(10.5, 1.5, 2.2), paleStone); span.position.set(x + 5.5, 7.1, -62); span.castShadow = true; this.root.add(span);
       this.colliders.push({ type: "box", minX: x - .9, maxX: x + .9, minZ: -63, maxZ: -61 });
     }
-    // A broad stone bridge gives the eastern route a clear landmark.
-    const bridgeDeck = new THREE.Mesh(new THREE.BoxGeometry(18, .8, 7), paleStone); bridgeDeck.position.set(48, .6, 34); bridgeDeck.castShadow = bridgeDeck.receiveShadow = true; this.root.add(bridgeDeck);
-    for (const side of [-1, 1]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(18, 1.1, .35), stone); rail.position.set(48, 1.35, 34 + side * 3.2); rail.castShadow = true; this.root.add(rail);
-    }
-    this.colliders.push({ type: "box", minX: 39, maxX: 57, minZ: 30.5, maxZ: 37.5 });
   }
 
   private createCapturePoints(materials: MaterialLibrary) {
