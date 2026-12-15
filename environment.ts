@@ -224,14 +224,14 @@ export class Battlefield {
       (Math.abs(x) < 13 && z > 55 && z < 75) ||
       (Math.abs(x) < 30 && z > -70 && z < -55) ||
       (x > 36 && x < 60 && z > 27 && z < 42);
-    const leafMats = [0x344b2c, 0x425b33, 0x59673a].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: .95, flatShading: true }));
+    const leafMats = [0x263f27, 0x344f2d, 0x496237, 0x647447, 0x78844b].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: .92, flatShading: true }));
     const rockMat = new THREE.MeshStandardMaterial({ color: 0x777a70, roughness: .96, flatShading: true });
     const treePositions = [[-40, 19], [-38, 4], [40, 24], [41, 4], [-31, 36], [32, 37], [-43, -12], [43, -10], [-19, 19], [19, 20]];
     for (const [x, z] of treePositions) {
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.28, .43, 4.5, 10), materials.wood); trunk.position.set(x, 2.25, z); trunk.castShadow = true; this.root.add(trunk);
       for (let i = 0; i < 5; i++) {
         const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.5 + Math.random() * .6, 1), leafMats[i % 3]);
-        crown.position.set(x + (Math.random() - .5) * 2.1, 4.6 + Math.random() * 2, z + (Math.random() - .5) * 2.1); crown.castShadow = true; this.root.add(crown);
+        crown.position.set(x + (Math.random() - .5) * 2.8, 4.3 + Math.random() * 2.8, z + (Math.random() - .5) * 2.8); crown.castShadow = true; this.root.add(crown);
       }
       this.colliders.push({ type: "circle", x, z, r: .75 });
     }
@@ -241,10 +241,10 @@ export class Battlefield {
       const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(.25 + Math.random() * .75, 1), rockMat); rock.position.set(x, .15, z); rock.scale.y = .45 + Math.random() * .5; rock.rotation.set(Math.random(), Math.random(), Math.random()); rock.castShadow = rock.receiveShadow = true; this.root.add(rock);
     }
     // Fine grass is instanced geometry rather than a flat green texture alone.
-    const grassGeo = new THREE.ConeGeometry(.035, .42, 3); grassGeo.translate(0, .21, 0);
-    const grass = new THREE.InstancedMesh(grassGeo, new THREE.MeshStandardMaterial({ color: 0x627346, roughness: 1 }), 5200);
+    const grassGeo = new THREE.ConeGeometry(.045, .52, 4); grassGeo.translate(0, .21, 0);
+    const grass = new THREE.InstancedMesh(grassGeo, new THREE.MeshStandardMaterial({ color: 0x627346, roughness: 1 }), 6800);
     const dummy = new THREE.Object3D();
-    for (let i = 0; i < 5200; i++) {
+    for (let i = 0; i < 6800; i++) {
       const gx = (Math.random() - .5) * 170, gz = (Math.random() - .5) * 160;
       if (inLandmark(gx, gz)) { i--; continue; }
       dummy.position.set(gx, 0, gz);
