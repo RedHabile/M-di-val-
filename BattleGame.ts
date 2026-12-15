@@ -309,7 +309,7 @@ export class BattleGame {
     for (const p of this.projectiles) this.scene.remove(p.group); this.projectiles.length = 0;
     this.effects.clear(); this.boss = null; this.bossSpawned = false; this.lockedId = null;
     this.elapsed = 0; this.blueScore = 0; this.redScore = 0; this.scoreClock = 0; this.stage = 0;
-    this.kills = 0; this.deaths = 0; this.captureCount = 0; this.combo = 0; this.special = 0; this.potions = 3; const reserve = this.options?.teamLives ?? 5; this.teamLives = { blue: reserve, red: reserve }; this.hitFlash = 0;
+    this.kills = 0; this.deaths = 0; this.captureCount = 0; this.combo = 0; this.special = 0; this.potions = 3; const reserve = this.options?.teamLives ?? 16; this.teamLives = { blue: reserve, red: reserve }; this.hitFlash = 0;
     this.captures = [0, 1, 2, 3].map(i => ({ owner: i === 3 ? "red" : "neutral", progress: i === 3 ? -100 : 0, contested: false, active: true }));
     const profile = this.options!.profile;
     this.player = this.spawnUnit("player", "blue", this.world.blueSpawn.clone(), Math.PI, "Vous");
@@ -319,10 +319,20 @@ export class BattleGame {
     this.player.damage *= weapon.damage * (1 + profile.upgrades.damage * .06);
     this.player.reach += weapon.reach; this.player.armor = Math.min(.42, this.player.armor + profile.upgrades.armor * .03);
     this.camYaw = Math.PI; this.camPitch = .28;
-    const allyKinds: UnitKind[] = ["swordsman", "swordsman", "guardian", "pikeman", "archer", "swordsman", "archer"];
-    allyKinds.forEach((kind, i) => this.spawnUnit(kind, "blue", this.world.blueSpawn.clone().add(new THREE.Vector3((i - 3) * 1.8, 0, 2 + (i % 2))), Math.PI, NAMES.blue[i]));
-    const enemyKinds: UnitKind[] = ["swordsman", "swordsman", "guardian", "raider", "pikeman", "archer", "raider", "archer"];
-    enemyKinds.forEach((kind, i) => this.spawnUnit(kind, "red", this.world.redSpawn.clone().add(new THREE.Vector3((i - 3.5) * 1.7, 0, -1 - (i % 2))), 0, NAMES.red[i]));
+    const teamSize = Math.max(2, Math.min(32, Math.floor(this.options?.teamSize ?? 16)));
+    const allyKinds: UnitKind[] = ["swordsman", "swordsman", "guardian", "pikeman", "archer", "raider", "swordsman", "archer"];
+    const enemyKinds: UnitKind[] = ["swordsman", "guardian", "raider", "pikeman", "archer", "swordsman", "raider", "archer"];
+    // The selected team size includes the player on the blue side.
+    for (let i = 0; i < teamSize - 1; i++) {
+      const col = i % 5, row = Math.floor(i / 5);
+      const x = (col - 2) * 1.65, z = 2.2 + row * 1.8;
+      this.spawnUnit(allyKinds[i % allyKinds.length], "blue", this.world.blueSpawn.clone().add(new THREE.Vector3(x, 0, z)), Math.PI, NAMES.blue[i % NAMES.blue.length]);
+    }
+    for (let i = 0; i < teamSize; i++) {
+      const col = i % 5, row = Math.floor(i / 5);
+      const x = (col - 2) * 1.65, z = -2.0 - row * 1.8;
+      this.spawnUnit(enemyKinds[i % enemyKinds.length], "red", this.world.redSpawn.clone().add(new THREE.Vector3(x, 0, z)), 0, NAMES.red[i % NAMES.red.length]);
+    }
     this.updateCaptureVisuals();
   }
 
