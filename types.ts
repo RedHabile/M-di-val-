@@ -24,6 +24,8 @@ export interface Profile {
 export interface GameOptions {
   mode: GameMode;
   difficulty: Difficulty;
+  scoreTarget: number;
+  teamLives: number;
   profile: Profile;
 }
 
