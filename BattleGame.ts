@@ -295,9 +295,9 @@ export class BattleGame {
   }
 
   start(options: GameOptions) {
-    this.options = options; this.preview = false; this.ended = false; this.paused = false;
+    this.options = options; this.scoreTarget = options.scoreTarget || 1200; this.preview = false; this.ended = false; this.paused = false;
     this.audio.ensure(); this.resetMatch(); this.audio.play("horn");
-    this.feed(options.mode === "conquest" ? "Capturez les bannières et atteignez 800 points." : "Assaut : reprenez A, B, C, D puis terrassez le général.", "gold");
+    this.feed(options.mode === "conquest" ? `Capturez les bannières et atteignez ${this.scoreTarget} points.` : "Assaut : reprenez A, B, C, D puis terrassez le général.", "gold");
   }
 
   private resetMatch() {
@@ -306,7 +306,7 @@ export class BattleGame {
     for (const p of this.projectiles) this.scene.remove(p.group); this.projectiles.length = 0;
     this.effects.clear(); this.boss = null; this.bossSpawned = false; this.lockedId = null;
     this.elapsed = 0; this.blueScore = 0; this.redScore = 0; this.scoreClock = 0; this.stage = 0;
-    this.kills = 0; this.deaths = 0; this.captureCount = 0; this.combo = 0; this.special = 0; this.potions = 3; this.lives = 3; this.hitFlash = 0;
+    this.kills = 0; this.deaths = 0; this.captureCount = 0; this.combo = 0; this.special = 0; this.potions = 3; this.lives = this.options?.teamLives ?? 5; this.hitFlash = 0;
     this.captures = [0, 1, 2, 3].map(i => ({ owner: i === 3 ? "red" : "neutral", progress: i === 3 ? -100 : 0, contested: false, active: true }));
     const profile = this.options!.profile;
     this.player = this.spawnUnit("player", "blue", this.world.blueSpawn.clone(), Math.PI, "Vous");
@@ -839,7 +839,7 @@ export class BattleGame {
     if (unit.deathTime > 1.8) unit.label.sprite.visible = false;
     if (!unit.canRespawn || this.ended) return;
     if (unit.kind === "player" && this.options?.mode === "siege" && this.lives <= 0) {
-      if (unit.deathTime > 1.2) this.finish(false, "Vos trois vies sont épuisées avant la prise du château."); return;
+      if (unit.deathTime > 1.2) this.finish(false, "Les réserves de réapparition sont épuisées avant la prise du château."); return;
     }
     if (this.options?.mode === "siege" && this.stage >= 4 && unit.team === "red") return;
     unit.respawn -= dt;
@@ -934,8 +934,8 @@ export class BattleGame {
         this.blueScore = Math.min(this.scoreTarget, this.blueScore + this.captures.filter(c => c.owner === "blue").length * 2);
         this.redScore = Math.min(this.scoreTarget, this.redScore + this.captures.filter(c => c.owner === "red").length * 2);
       }
-      if (this.blueScore >= this.scoreTarget) this.finish(true, "Votre bannière domine le champ de bataille : 800 points atteints.");
-      else if (this.redScore >= this.scoreTarget) this.finish(false, "La compagnie rouge a atteint 800 points avant vous.");
+      if (this.blueScore >= this.scoreTarget) this.finish(true, `Votre bannière domine le champ de bataille : ${this.scoreTarget} points atteints.`);
+      else if (this.redScore >= this.scoreTarget) this.finish(false, `La compagnie rouge a atteint ${this.scoreTarget} points avant vous.`);
     }
     this.updateCaptureVisuals();
   }
