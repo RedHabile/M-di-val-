@@ -60,6 +60,9 @@ interface Unit {
   targetId: number | null;
   goalPoint: number;
   aiThink: number;
+  stuckTime: number;
+  lastPosition: THREE.Vector3;
+  repathTimer: number;
   attackCooldown: number;
   specialCooldown: number;
   strafe: number;
@@ -342,7 +345,7 @@ export class BattleGame {
     const unit: Unit = {
       id: this.nextId++, name, team, kind, rig, label, hp, maxHp: hp, stamina: stats[1], maxStamina: stats[1], damage, armor: stats[3], speed: stats[4], reach: stats[5], radius: kind === "boss" ? .72 : .43,
       yaw, velocity: new THREE.Vector3(), desired: new THREE.Vector3(), attack: null, blocking: false, blockStarted: -10, blockTimer: 0, invulnerable: 0, dodgeTime: 0, stagger: 0,
-      dead: false, deathTime: 0, respawn: 0, canRespawn: kind !== "boss", targetId: null, goalPoint: (Math.random() * 4) | 0, aiThink: Math.random() * .4,
+      dead: false, deathTime: 0, respawn: 0, canRespawn: kind !== "boss", targetId: null, goalPoint: (Math.random() * 4) | 0, aiThink: Math.random() * .4, stuckTime: 0, lastPosition: position.clone(), repathTimer: 0,
       attackCooldown: Math.random(), specialCooldown: 4, strafe: Math.random() > .5 ? 1 : -1, walkTime: Math.random() * 10, buffTime: 0, phase: 1, summoned: false, lastDamaged: -20,
     };
     this.units.push(unit); return unit;
@@ -471,15 +474,37 @@ export class BattleGame {
 
   private updateAI(unit: Unit, dt: number) {
     if (unit.kind === "boss") { this.updateBoss(unit, dt); return; }
+
+    // Detect units that keep pushing into a wall, prop, or crowd. Repath instead
+    // of letting them spend the whole match trying to reach the same coordinate.
+    unit.repathTimer = Math.max(0, unit.repathTimer - dt);
+    const moved = distance2D(unit.rig.root.position, unit.lastPosition);
+    if (unit.desired.lengthSq() > .16 && moved < dt * .38 && !unit.attack && unit.stagger <= 0) {
+      unit.stuckTime += dt;
+    } else {
+      unit.stuckTime = Math.max(0, unit.stuckTime - dt * 2.2);
+    }
+    unit.lastPosition.copy(unit.rig.root.position);
+    if (unit.stuckTime > .85 && unit.repathTimer <= 0) {
+      unit.stuckTime = 0;
+      unit.repathTimer = 1.1 + Math.random() * .7;
+      unit.targetId = null;
+      unit.goalPoint = this.choosePoint(unit, true);
+      unit.strafe = Math.random() < .5 ? -1 : 1;
+      const escape = new THREE.Vector3(-unit.desired.z * unit.strafe, 0, unit.desired.x * unit.strafe);
+      if (escape.lengthSq() < .01) escape.set(Math.random() - .5, 0, Math.random() - .5);
+      unit.velocity.add(escape.normalize().multiplyScalar(2.2));
+    }
+
     if (unit.aiThink <= 0) {
-      unit.aiThink = .25 + Math.random() * .25;
+      unit.aiThink = .22 + Math.random() * .22;
       const current = this.getUnit(unit.targetId);
-      if (!current || current.dead || distance2D(unit.rig.root.position, current.rig.root.position) > 19) {
-        const target = this.closestEnemy(unit, unit.kind === "archer" ? 18 : 13);
+      if (!current || current.dead || distance2D(unit.rig.root.position, current.rig.root.position) > (unit.kind === "archer" ? 25 : 21)) {
+        const target = this.closestEnemy(unit, unit.kind === "archer" ? 25 : 21);
         unit.targetId = target?.id ?? null;
       }
-      if (!unit.targetId || Math.random() < .16) unit.goalPoint = this.choosePoint(unit);
-      if (Math.random() < .12) unit.strafe *= -1;
+      if (!unit.targetId || Math.random() < .2) unit.goalPoint = this.choosePoint(unit);
+      if (Math.random() < .16) unit.strafe *= -1;
     }
     const target = this.getUnit(unit.targetId);
     unit.desired.set(0, 0, 0);
@@ -518,12 +543,20 @@ export class BattleGame {
       }
     } else {
       unit.targetId = null; unit.blocking = false;
-      const pointIndex = this.options?.mode === "siege" ? Math.min(this.stage, 3) : unit.goalPoint;
+      const pointIndex = this.options?.mode === "siege"
+        ? Math.min(this.stage, 3)
+        : unit.goalPoint;
       const point = this.world.points[pointIndex];
       const to = tempV.subVectors(point.position, unit.rig.root.position); to.y = 0;
-      if (to.length() > 2.2 + Math.random() * .4) unit.desired.copy(to.normalize());
-      else unit.desired.set(Math.sin(this.elapsed + unit.id) * .12, 0, Math.cos(this.elapsed * .8 + unit.id) * .12);
-      if (to.lengthSq() > .1) unit.yaw = angleLerp(unit.yaw, Math.atan2(to.x, to.z), 1 - Math.exp(-dt * 4));
+      const distance = to.length();
+      // Keep advancing toward the objective, with a small orbit once arrived.
+      if (distance > Math.max(1.7, point.radius * .42)) {
+        unit.desired.copy(to.normalize());
+      } else {
+        const tangent = new THREE.Vector3(to.z, 0, -to.x).normalize();
+        unit.desired.copy(tangent).multiplyScalar(.22);
+      }
+      if (distance > .1) unit.yaw = angleLerp(unit.yaw, Math.atan2(to.x, to.z), 1 - Math.exp(-dt * 5));
     }
     this.applySteering(unit);
     let speed = unit.speed * (unit.buffTime > 0 ? 1.14 : 1);
@@ -589,14 +622,25 @@ export class BattleGame {
     if (unit.desired.lengthSq() > 1) unit.desired.normalize();
   }
 
-  private choosePoint(unit: Unit) {
-    if (this.options?.mode === "siege") return Math.min(this.stage, 3);
+  private choosePoint(unit: Unit, forceAlternate = false) {
+    if (this.options?.mode === "siege") {
+      // Blue attackers advance through the sequence; red defenders regroup on
+      // the currently active banner instead of wandering back to the first one.
+      return Math.min(this.stage, 3);
+    }
     let best = 0, bestScore = Infinity;
     for (let i = 0; i < 4; i++) {
       const cap = this.captures[i], point = this.world.points[i];
-      let score = distance2D(unit.rig.root.position, point.position) + Math.random() * 12;
-      if (cap.owner === unit.team) score += unit.kind === "guardian" ? -8 : 20;
-      if (cap.contested) score -= 12;
+      const distance = distance2D(unit.rig.root.position, point.position);
+      let score = distance;
+      if (cap.owner === unit.team) score += unit.kind === "guardian" ? -15 : 13;
+      else score -= cap.owner === "neutral" ? 9 : 18;
+      if (cap.contested) score -= 24;
+      // Avoid instantly selecting the same objective when a route is blocked.
+      if (forceAlternate && i === unit.goalPoint) score += 32;
+      // Archers favor a nearby point with room to support the frontline.
+      if (unit.kind === "archer" && cap.owner === unit.team && !cap.contested) score += 8;
+      score += Math.random() * 4;
       if (score < bestScore) { bestScore = score; best = i; }
     }
     return best;
