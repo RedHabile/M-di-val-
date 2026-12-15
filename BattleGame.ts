@@ -163,16 +163,25 @@ export class BattleGame {
   private disposers: (() => void)[] = [];
 
   constructor(private container: HTMLElement, private callbacks: Callbacks) {
-    // iPad Safari has a tighter GPU budget than desktop browsers. Keep the
-    // scene crisp while avoiding a multisample framebuffer that can fail on
-    // high-density tablet screens.
+    // Prefer the hardware GPU on every device. "low-power" can make Safari
+    // select a weaker rendering path on some iPads and is not a safe default
+    // for a real-time 3D scene.
     const touchDevice = navigator.maxTouchPoints > 0;
-    this.renderer = new THREE.WebGLRenderer({
+    const rendererOptions: THREE.WebGLRendererParameters = {
       antialias: !touchDevice,
-      powerPreference: touchDevice ? "low-power" : "high-performance",
+      powerPreference: "high-performance",
       failIfMajorPerformanceCaveat: false,
-    });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touchDevice ? 1.25 : 2));
+      stencil: false,
+      depth: true,
+    };
+    try {
+      this.renderer = new THREE.WebGLRenderer(rendererOptions);
+    } catch (firstError) {
+      // Retry with browser defaults if Safari rejects an optional context hint.
+      console.warn("WebGL hardware-preferred initialization failed; retrying with browser defaults.", firstError);
+      this.renderer = new THREE.WebGLRenderer({ antialias: false, failIfMajorPerformanceCaveat: false });
+    }
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touchDevice ? 1.25 : 1.75));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
