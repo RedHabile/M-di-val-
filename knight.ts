@@ -421,8 +421,8 @@ export function createKnight(options: KnightOptions): KnightRig {
   if (!bowman && (kind === "player" || kind === "swordsman" || kind === "guardian")) {
     // The shield is strapped to the left hand through an upright holder that follows the arm.
     const body = createShield(materials, team, guardian);
-    body.position.set(-.12, .02, .08); body.rotation.set(0, -.25, 0);
-    shield = new THREE.Group(); shield.add(body); left.hand.add(shield);
+    body.position.set(0, 0, .055); body.rotation.set(0, 0, 0);
+    shield = new THREE.Group(); shield.position.set(-.1, .015, .105); shield.rotation.set(-.08, -.12, -.08); shield.add(body); left.hand.add(shield);
   }
 
 
@@ -485,10 +485,11 @@ export function animateKnight(rig: KnightRig, a: KnightAnimation) {
   if (rig.shield) { rig.leftArm.rotation.set(-.28 - s * .2 * move, 0, -.14); rig.leftElbow.rotation.set(-.55, 0, 0); }
   if (rig.bow) { rig.leftArm.rotation.set(-1.15, 0, -.12); rig.leftElbow.rotation.x = -.12; rig.rightArm.rotation.set(-.25 + s * .2 * move, 0, .12); rig.bow.arrow.visible = true; setBowString(rig.bow, 0); }
   if (a.blocking) {
-    rig.leftArm.rotation.set(-1.38, 0, -.12);
-    rig.leftElbow.rotation.set(-.82, 0, .08);
-    rig.torso.rotation.set(.16, 0, 0);
-    rig.head.rotation.x = -.08;
+    const brace = .5 + .5 * Math.sin(a.time * 5.5);
+    rig.leftArm.rotation.set(-1.12 - brace * .08, 0, -.08);
+    rig.leftElbow.rotation.set(-1.02, 0, .04);
+    rig.torso.rotation.set(.14, 0, -.025);
+    rig.head.rotation.x = -.1;
   }
   if (a.attack) {
     const t = Math.min(1, a.attackTime / Math.max(.01, a.attackDuration));
@@ -545,13 +546,14 @@ export function animateKnight(rig: KnightRig, a: KnightAnimation) {
   if (bowman) rig.weapon.rotation.set(-leftPitch, 0, -rig.leftArm.rotation.z * .8);
   else rig.weapon.rotation.set(phi - (rig.rightArm.rotation.x + rig.rightElbow.rotation.x), 0, 0);
   if (rig.shield) {
-    rig.shield.rotation.set(
-      a.blocking ? .12 : -leftPitch,
-      0,
-      a.blocking ? -.04 : -rig.leftArm.rotation.z * .8,
-    );
-    const face = rig.shield.children[0];
-    face.position.set(a.blocking ? .12 : -.12, a.blocking ? .1 : .02, a.blocking ? .24 : .08);
-    face.rotation.y = a.blocking ? 0 : -.25;
+    const guardBlend = a.blocking ? 1 : 0;
+    const bob = Math.sin(a.time * 7) * .018 * move;
+    rig.shield.position.set(-.1 + guardBlend * .045, .015 + guardBlend * .12 + bob, .105 + guardBlend * .16);
+    rig.shield.rotation.set(-.08 - guardBlend * .12, -.12 + guardBlend * .12, -.08 + guardBlend * .16);
+    if (a.attack) {
+      const t = Math.min(1, a.attackTime / Math.max(.01, a.attackDuration));
+      const recovery = Math.max(0, 1 - Math.abs(t - .82) / .18);
+      rig.shield.rotation.z -= recovery * .12;
+    }
   }
 }
