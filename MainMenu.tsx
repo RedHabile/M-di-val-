@@ -59,12 +59,12 @@ export default function MainMenu({ profile, setProfile, mode, setMode, difficult
           <div><strong>{profile.battles}</strong><span>BATAILLES</span></div>
           <div><strong>{profile.victories}</strong><span>VICTOIRES</span></div>
           <div><strong>{profile.bestScore.toLocaleString("fr-FR")}</strong><span>MEILLEUR SCORE</span></div>
-          <div><strong>15</strong><span>COMBATTANTS IA</span></div>
+          <div><strong>{teamSize * 2 - 1}</strong><span>COMBATTANTS IA</span></div>
         </div>
         <button className="start-battle" onClick={() => setPanel("setup")}><Swords size={25} /><span>JOUER</span><ChevronRight size={22} /></button>
         <div className="secondary-actions"><button onClick={() => setPanel("armory")}><Shield size={18} /> ARMURERIE</button><button onClick={() => setPanel("help")}><BookOpen size={18} /> GUIDE DE COMBAT</button></div>
       </main>
-      <div className="menu-footer"><span><i /> BATAILLE SOLO · 15 COMBATTANTS IA</span><span>CLAVIER · SOURIS · TACTILE</span><span>PROGRESSION LOCALE</span></div>
+      <div className="menu-footer"><span><i /> BATAILLE SOLO · {teamSize * 2 - 1} COMBATTANTS IA</span><span>CLAVIER · SOURIS · TACTILE</span><span>PROGRESSION LOCALE</span></div>
       <div className="menu-tip"><Sparkles size={16} /><span>Conseil de maître d’armes</span><p>Une garde levée au dernier instant déclenche une parade parfaite et brise l’élan adverse.</p></div>
 
       {panel !== "none" && <div className="modal-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) setPanel("none"); }}>
