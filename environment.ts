@@ -216,6 +216,14 @@ export class Battlefield {
   }
 
   private createNature(materials: MaterialLibrary) {
+    // Keep grass clear of the outer landmark districts. This predicate must
+    // live in this method because createDetails has its own local scope.
+    const inLandmark = (x: number, z: number) =>
+      (x < -40 && x > -72 && z > -2 && z < 34) ||
+      (x > 45 && x < 73 && z > -35 && z < 15) ||
+      (Math.abs(x) < 13 && z > 55 && z < 75) ||
+      (Math.abs(x) < 30 && z > -70 && z < -55) ||
+      (x > 36 && x < 60 && z > 27 && z < 42);
     const leafMats = [0x344b2c, 0x425b33, 0x59673a].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: .95, flatShading: true }));
     const rockMat = new THREE.MeshStandardMaterial({ color: 0x777a70, roughness: .96, flatShading: true });
     const treePositions = [[-40, 19], [-38, 4], [40, 24], [41, 4], [-31, 36], [32, 37], [-43, -12], [43, -10], [-19, 19], [19, 20]];
