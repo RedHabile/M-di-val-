@@ -475,93 +475,114 @@ export class BattleGame {
   private updateAI(unit: Unit, dt: number) {
     if (unit.kind === "boss") { this.updateBoss(unit, dt); return; }
 
-    // Detect units that keep pushing into a wall, prop, or crowd. Repath instead
-    // of letting them spend the whole match trying to reach the same coordinate.
+    // Re-evaluate often so a nearby fight is joined immediately rather than
+    // waiting for a long decision interval at the capture point.
     unit.repathTimer = Math.max(0, unit.repathTimer - dt);
     const moved = distance2D(unit.rig.root.position, unit.lastPosition);
-    if (unit.desired.lengthSq() > .16 && moved < dt * .38 && !unit.attack && unit.stagger <= 0) {
+    if (unit.desired.lengthSq() > .12 && moved < dt * .3 && !unit.attack && unit.stagger <= 0) {
       unit.stuckTime += dt;
     } else {
-      unit.stuckTime = Math.max(0, unit.stuckTime - dt * 2.2);
+      unit.stuckTime = Math.max(0, unit.stuckTime - dt * 2.8);
     }
     unit.lastPosition.copy(unit.rig.root.position);
-    if (unit.stuckTime > .85 && unit.repathTimer <= 0) {
+    if (unit.stuckTime > .65 && unit.repathTimer <= 0) {
       unit.stuckTime = 0;
-      unit.repathTimer = 1.1 + Math.random() * .7;
-      unit.targetId = null;
-      unit.goalPoint = this.choosePoint(unit, true);
-      unit.strafe = Math.random() < .5 ? -1 : 1;
+      unit.repathTimer = .55 + Math.random() * .35;
+      unit.strafe *= -1;
       const escape = new THREE.Vector3(-unit.desired.z * unit.strafe, 0, unit.desired.x * unit.strafe);
       if (escape.lengthSq() < .01) escape.set(Math.random() - .5, 0, Math.random() - .5);
-      unit.velocity.add(escape.normalize().multiplyScalar(2.2));
+      unit.velocity.add(escape.normalize().multiplyScalar(2.8));
+      unit.targetId = null;
     }
 
     if (unit.aiThink <= 0) {
-      unit.aiThink = .22 + Math.random() * .22;
+      unit.aiThink = .12 + Math.random() * .08;
       const current = this.getUnit(unit.targetId);
-      if (!current || current.dead || distance2D(unit.rig.root.position, current.rig.root.position) > (unit.kind === "archer" ? 25 : 21)) {
-        const target = this.closestEnemy(unit, unit.kind === "archer" ? 25 : 21);
-        unit.targetId = target?.id ?? null;
+      const targetRange = unit.kind === "archer" ? 32 : 38;
+      if (!current || current.dead || distance2D(unit.rig.root.position, current.rig.root.position) > targetRange) {
+        unit.targetId = this.closestEnemy(unit, targetRange)?.id ?? null;
       }
-      if (!unit.targetId || Math.random() < .2) unit.goalPoint = this.choosePoint(unit);
-      if (Math.random() < .16) unit.strafe *= -1;
+      if (!unit.targetId) unit.goalPoint = this.choosePoint(unit);
+      if (Math.random() < .09) unit.strafe *= -1;
     }
+
     const target = this.getUnit(unit.targetId);
     unit.desired.set(0, 0, 0);
-    if (unit.stagger > 0) { unit.velocity.multiplyScalar(.85); unit.blocking = false; return; }
+    if (unit.stagger > 0) {
+      unit.velocity.lerp(new THREE.Vector3(), 1 - Math.exp(-dt * 8));
+      unit.blocking = false;
+      return;
+    }
+
     if (target && !target.dead) {
-      const toTarget = tempV.subVectors(target.rig.root.position, unit.rig.root.position); toTarget.y = 0;
-      const dist = toTarget.length(); const dir = toTarget.normalize();
-      unit.yaw = angleLerp(unit.yaw, Math.atan2(dir.x, dir.z), 1 - Math.exp(-dt * (unit.kind === "raider" ? 9 : 6)));
-      // Defensive reactions read the opponent's actual wind-up.
-      if (target.attack && target.attack.time < target.attack.activeStart && dist < 3.2 && !unit.attack) {
+      const toTarget = tempV.subVectors(target.rig.root.position, unit.rig.root.position);
+      toTarget.y = 0;
+      const dist = toTarget.length();
+      const dir = dist > .001 ? toTarget.multiplyScalar(1 / dist) : new THREE.Vector3(0, 0, 1);
+      unit.yaw = angleLerp(unit.yaw, Math.atan2(dir.x, dir.z), 1 - Math.exp(-dt * 10));
+
+      // Defensive reactions are brief. Bots should not form a static shield wall.
+      if (target.attack && target.attack.time < target.attack.activeStart && dist < 3.1 && !unit.attack) {
         const canBlock = unit.kind === "swordsman" || unit.kind === "guardian";
-        const reaction = this.options?.difficulty === "legend" ? .78 : this.options?.difficulty === "knight" ? .36 : .56;
-        if (canBlock && !unit.blocking && Math.random() < reaction * dt * 8) {
-          unit.blocking = true; unit.blockStarted = this.elapsed; unit.blockTimer = .45 + Math.random() * .6;
-        }
-        if (unit.kind === "raider" && unit.dodgeTime <= 0 && Math.random() < dt * 2.2) {
-          unit.dodgeTime = .38; unit.invulnerable = .28; unit.velocity.set(dir.z * unit.strafe, 0, -dir.x * unit.strafe).multiplyScalar(8);
+        const reaction = this.options?.difficulty === "legend" ? .42 : .22;
+        if (canBlock && !unit.blocking && Math.random() < reaction * dt * 5) {
+          unit.blocking = true;
+          unit.blockStarted = this.elapsed;
+          unit.blockTimer = .22 + Math.random() * .2;
         }
       }
+
       if (unit.kind === "archer") {
-        if (dist < 7) unit.desired.copy(dir).multiplyScalar(-1);
-        else if (dist > 14) unit.desired.copy(dir);
-        else unit.desired.set(dir.z * unit.strafe, 0, -dir.x * unit.strafe).multiplyScalar(.35);
-        if (dist < 18 && unit.attackCooldown <= 0 && !unit.attack) this.startAttack(unit, "shoot", target.id);
+        if (dist < 6.5) unit.desired.copy(dir).multiplyScalar(-1);
+        else if (dist > 12.5) unit.desired.copy(dir);
+        else unit.desired.set(dir.z * unit.strafe, 0, -dir.x * unit.strafe).multiplyScalar(.42);
+        if (dist < 25 && unit.attackCooldown <= 0 && !unit.attack) {
+          this.startAttack(unit, "shoot", target.id);
+        }
       } else {
-        const preferred = unit.kind === "pikeman" ? 2.3 : unit.reach * .82;
-        if (dist > preferred + .25) unit.desired.copy(dir);
-        else if (dist < preferred - .45 && unit.kind === "pikeman") unit.desired.copy(dir).multiplyScalar(-.8);
-        else {
-          unit.desired.set(dir.z * unit.strafe, 0, -dir.x * unit.strafe).multiplyScalar(unit.kind === "raider" ? .7 : .32);
-          if (unit.attackCooldown <= 0 && !unit.attack && !unit.blocking) {
-            const heavyChance = unit.kind === "raider" ? .48 : unit.kind === "guardian" ? .12 : .24;
-            this.startAttack(unit, unit.kind === "pikeman" ? "thrust" : Math.random() < heavyChance ? "heavy" : "light", target.id);
-          }
+        const preferred = unit.kind === "pikeman" ? 2.35 : Math.max(1.35, unit.reach * .78);
+        // Keep advancing while outside striking distance. Inside it, circle
+        // slightly instead of freezing while the attack cooldown is recharging.
+        if (dist > preferred + .12) {
+          unit.desired.copy(dir);
+        } else if (dist < preferred - .65 && unit.kind === "pikeman") {
+          unit.desired.copy(dir).multiplyScalar(-.55);
+        } else {
+          unit.desired.set(dir.z * unit.strafe, 0, -dir.x * unit.strafe).multiplyScalar(.2);
+        }
+
+        if (dist <= preferred + .65 && unit.attackCooldown <= 0 && !unit.attack && !unit.blocking) {
+          const heavyChance = unit.kind === "raider" ? .34 : unit.kind === "guardian" ? .08 : .16;
+          this.startAttack(unit, unit.kind === "pikeman" ? "thrust" : Math.random() < heavyChance ? "heavy" : "light", target.id);
         }
       }
     } else {
-      unit.targetId = null; unit.blocking = false;
-      const pointIndex = this.options?.mode === "siege"
-        ? Math.min(this.stage, 3)
-        : unit.goalPoint;
+      unit.targetId = null;
+      unit.blocking = false;
+      const pointIndex = this.options?.mode === "siege" ? Math.min(this.stage, 3) : unit.goalPoint;
       const point = this.world.points[pointIndex];
-      const to = tempV.subVectors(point.position, unit.rig.root.position); to.y = 0;
+      const to = tempV.subVectors(point.position, unit.rig.root.position);
+      to.y = 0;
       const distance = to.length();
-      // Keep advancing toward the objective, with a small orbit once arrived.
-      if (distance > Math.max(1.7, point.radius * .42)) {
+      if (distance > Math.max(1.15, point.radius * .25)) {
         unit.desired.copy(to.normalize());
       } else {
-        const tangent = new THREE.Vector3(to.z, 0, -to.x).normalize();
-        unit.desired.copy(tangent).multiplyScalar(.22);
+        // Keep patrolling the objective instead of standing motionless on it.
+        const tangent = new THREE.Vector3(to.z, 0, -to.x);
+        if (tangent.lengthSq() < .01) tangent.set(Math.sin(unit.yaw + Math.PI / 2), 0, Math.cos(unit.yaw + Math.PI / 2));
+        unit.desired.copy(tangent.normalize()).multiplyScalar(.32);
       }
-      if (distance > .1) unit.yaw = angleLerp(unit.yaw, Math.atan2(to.x, to.z), 1 - Math.exp(-dt * 5));
+      if (distance > .1) unit.yaw = angleLerp(unit.yaw, Math.atan2(to.x, to.z), 1 - Math.exp(-dt * 8));
     }
+
     this.applySteering(unit);
     let speed = unit.speed * (unit.buffTime > 0 ? 1.14 : 1);
-    if (unit.blocking) speed *= .35; if (unit.attack) speed *= .2;
-    if (unit.dodgeTime <= 0) unit.velocity.lerp(unit.desired.clone().multiplyScalar(speed), 1 - Math.exp(-dt * 7));
+    if (unit.blocking) speed *= .58;
+    if (unit.attack) speed *= .62;
+    if (unit.dodgeTime <= 0) {
+      const desiredVelocity = unit.desired.clone().multiplyScalar(speed);
+      unit.velocity.lerp(desiredVelocity, 1 - Math.exp(-dt * 10.5));
+    }
   }
 
   private updateBoss(unit: Unit, dt: number) {
