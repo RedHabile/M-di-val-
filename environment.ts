@@ -303,13 +303,6 @@ export class Battlefield {
     const gable = new THREE.Mesh(new THREE.ConeGeometry(5.5, 5, 4), roofMats[0]); gable.position.set(0, 4.2, -4.8); gable.rotation.y = Math.PI / 4; gable.castShadow = true; abbey.add(gable);
     this.colliders.push({ type: "box", minX: -10, maxX: 10, minZ: 59, maxZ: 71 });
 
-    // North: a broken aqueduct crossing the old road, with several sculpted arches.
-    for (let i = 0; i < 5; i++) {
-      const x = -22 + i * 11;
-      const pier = new THREE.Mesh(new THREE.BoxGeometry(1.8, 8, 2), stone); pier.position.set(x, 4, -62); pier.castShadow = true; this.root.add(pier);
-      const span = new THREE.Mesh(new THREE.BoxGeometry(10.5, 1.5, 2.2), paleStone); span.position.set(x + 5.5, 7.1, -62); span.castShadow = true; this.root.add(span);
-      this.colliders.push({ type: "box", minX: x - .9, maxX: x + .9, minZ: -63, maxZ: -61 });
-    }
   }
 
   private createCapturePoints(materials: MaterialLibrary) {
